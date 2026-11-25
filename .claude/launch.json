@@ -2,10 +2,37 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "lantak-next",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "4320"
+      ],
+      "port": 4320
+    },
+    {
       "name": "pesanan",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "4317"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4317",
+        "--directory",
+        "prototype"
+      ],
       "port": 4317
+    },
+    {
+      "name": "lantak-demo",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_ANON_KEY= npm run dev -- -p 4320"
+      ],
+      "port": 4320
     }
   ]
 }

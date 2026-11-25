@@ -4,3 +4,12 @@
 .impeccable/critique/
 .impeccable/questions/
 .impeccable/config.local.json
+
+node_modules/
+.next/
+out/
+.env*.local
+.env
+.vercel
+next-env.d.ts
+*.tsbuildinfo

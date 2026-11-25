@@ -1,0 +1,32 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "phosphor",
+        "createdAt": "2026-11-25T17:49:23.807Z",
+        "reason": "Claude: Phosphor is the icon font (glyphs, not typography), used since the prototype; now a generated subset in src/app/icons"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "phosphor-fill",
+        "createdAt": "2026-11-25T17:49:23.819Z",
+        "reason": "Claude: filled variant of the Phosphor icon font, not typography"
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "var(--spring)",
+        "createdAt": "2026-11-25T23:19:00.420Z",
+        "reason": "user confirmed 2026-11-26: keep the spring, overshoot capped at 1.04 (<=1.05)"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "rgba(214,168,74,.26)",
+        "createdAt": "2026-11-25T23:19:00.437Z",
+        "reason": "Claude: warm glow of the sidebar glass light field, decorative backdrop for backdrop-filter"
+      }
+    ]
+  }
+}

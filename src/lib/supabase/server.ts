@@ -1,0 +1,22 @@
+import { createServerClient } from '@supabase/ssr';
+import { cookies } from 'next/headers';
+import { connection } from 'next/server';
+
+export const supabaseConfigured = () =>
+  !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+
+/** Server-side client bound to the signed-in admin's session (RLS applies: admins only). */
+export async function supabaseServer() {
+  // supabase-js reads the clock (token expiry); mark this as request-time work so Next.js never prerenders it.
+  await connection();
+  const store = await cookies();
+  return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    cookies: {
+      getAll: () => store.getAll(),
+      setAll: (list) => {
+        try { list.forEach(({ name, value, options }) => store.set(name, value, options)); }
+        catch { /* called from a Server Component: the proxy refreshes the session instead */ }
+      },
+    },
+  });
+}

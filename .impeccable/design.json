@@ -463,7 +463,7 @@
       "refersTo": "button-primary",
       "description": "Ink-filled action; one per context.",
       "html": "<button class=\"ds-btn-primary\">Konfirmasi Bayar</button>",
-      "css": ".ds-btn-primary{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:0;border-radius:8px;background:#161616;color:#FFFFFF;font-weight:500;font-size:13.5px;cursor:pointer;transition:background .15s,transform .12s ease}.ds-btn-primary:hover{background:#000000}.ds-btn-primary:active{transform:scale(.97)}.ds-btn-primary:focus-visible{outline:2px solid #161616;outline-offset:2px}"
+      "css": ".ds-btn-primary{font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:0;border-radius:8px;background:#161616;color:#FFFFFF;font-weight:500;font-size:13.5px;cursor:pointer;transition:background .15s,transform .12s ease}.ds-btn-primary:hover{background:#000000}.ds-btn-primary:active{transform:scale(.97)}.ds-btn-primary:focus-visible{outline:2px solid #161616;outline-offset:2px}"
     },
     {
       "name": "Secondary Button",
@@ -471,7 +471,7 @@
       "refersTo": "button-secondary",
       "description": "Tone-filled secondary action, never outlined.",
       "html": "<button class=\"ds-btn-secondary\">Unggah bukti</button>",
-      "css": ".ds-btn-secondary{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:0;border-radius:8px;background:#EFEDE8;color:#161616;font-weight:500;font-size:13.5px;cursor:pointer;transition:background .15s,transform .12s ease}.ds-btn-secondary:hover{background:#E4E1DA}.ds-btn-secondary:active{transform:scale(.97)}.ds-btn-secondary:focus-visible{outline:2px solid #161616;outline-offset:2px}"
+      "css": ".ds-btn-secondary{font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:0;border-radius:8px;background:#EFEDE8;color:#161616;font-weight:500;font-size:13.5px;cursor:pointer;transition:background .15s,transform .12s ease}.ds-btn-secondary:hover{background:#E4E1DA}.ds-btn-secondary:active{transform:scale(.97)}.ds-btn-secondary:focus-visible{outline:2px solid #161616;outline-offset:2px}"
     },
     {
       "name": "Ghost Row Action",
@@ -479,7 +479,7 @@
       "refersTo": "button-ghost",
       "description": "Per-row action in tables: label plus chevron.",
       "html": "<a class=\"ds-btn-ghost\" href=\"#\">Kelola<svg width=\"16\" height=\"16\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M181.66 133.66l-80 80a8 8 0 0 1-11.32-11.32L164.69 128 90.34 53.66a8 8 0 0 1 11.32-11.32l80 80a8 8 0 0 1 0 11.32Z\"/></svg></a>",
-      "css": ".ds-btn-ghost{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 11px;border-radius:8px;color:#3F3C37;font-weight:500;font-size:12.5px;text-decoration:none;transition:background .15s}.ds-btn-ghost:hover{background:#EFEDE8;color:#161616}.ds-btn-ghost:focus-visible{outline:2px solid #161616;outline-offset:2px}"
+      "css": ".ds-btn-ghost{font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 11px;border-radius:8px;color:#3F3C37;font-weight:500;font-size:12.5px;text-decoration:none;transition:background .15s}.ds-btn-ghost:hover{background:#EFEDE8;color:#161616}.ds-btn-ghost:focus-visible{outline:2px solid #161616;outline-offset:2px}"
     },
     {
       "name": "Search Input",
@@ -487,7 +487,7 @@
       "refersTo": "input",
       "description": "White field with a 1px stroke; ink focus halo.",
       "html": "<input class=\"ds-input\" type=\"search\" placeholder=\"Cari pesanan, nama, No HP\">",
-      "css": ".ds-input{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;height:36px;width:260px;padding:0 10px;border:1px solid #E4E1DA;border-radius:8px;background:#FFFFFF;color:#161616;font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s}.ds-input:focus{border-color:#161616;box-shadow:0 0 0 3px rgba(22,22,22,.15)}"
+      "css": ".ds-input{font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;height:36px;width:260px;padding:0 10px;border:1px solid #E4E1DA;border-radius:8px;background:#FFFFFF;color:#161616;font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s}.ds-input:focus{border-color:#161616;box-shadow:0 0 0 3px rgba(22,22,22,.15)}"
     },
     {
       "name": "Sidebar Navigation",
@@ -495,7 +495,7 @@
       "refersTo": "nav-item-active",
       "description": "White sheet; the active item is an ink row with an inverted count.",
       "html": "<nav class=\"ds-nav\"><a class=\"on\" href=\"#\">Dashboard</a><a href=\"#\">Pesanan<span class=\"c\">4</span></a><a href=\"#\">Buku Kas</a></nav>",
-      "css": ".ds-nav{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;display:flex;flex-direction:column;gap:1px;width:212px;padding:14px;background:#FFFFFF;border-radius:14px}.ds-nav a{display:flex;align-items:center;height:38px;padding:0 10px;border-radius:8px;color:#3F3C37;font-weight:500;font-size:14px;text-decoration:none;transition:background .15s,color .15s}.ds-nav a:hover{background:#F1EFEA;color:#161616}.ds-nav a.on{background:#161616;color:#FFFFFF;font-weight:600}.ds-nav .c{margin-left:auto;min-width:22px;height:20px;padding:0 6px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:600;background:#FBE9E7;color:#B3180F}.ds-nav a:focus-visible{outline:2px solid #161616;outline-offset:2px}"
+      "css": ".ds-nav{font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;display:flex;flex-direction:column;gap:1px;width:212px;padding:14px;background:#FFFFFF;border-radius:14px}.ds-nav a{display:flex;align-items:center;height:38px;padding:0 10px;border-radius:8px;color:#3F3C37;font-weight:500;font-size:14px;text-decoration:none;transition:background .15s,color .15s}.ds-nav a:hover{background:#F1EFEA;color:#161616}.ds-nav a.on{background:#161616;color:#FFFFFF;font-weight:600}.ds-nav .c{margin-left:auto;min-width:22px;height:20px;padding:0 6px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:600;background:#FBE9E7;color:#B3180F}.ds-nav a:focus-visible{outline:2px solid #161616;outline-offset:2px}"
     },
     {
       "name": "Status Pills",
@@ -503,7 +503,7 @@
       "refersTo": "pill-attention",
       "description": "Red for awaiting payment, green for done, gray for in-progress and cancelled.",
       "html": "<div class=\"ds-pills\"><span class=\"ds-pill a\">Menunggu pembayaran</span><span class=\"ds-pill p\">Dibayar</span><span class=\"ds-pill n\">Sourcing</span><span class=\"ds-pill g\">Selesai</span><span class=\"ds-pill x\">Dibatalkan</span></div>",
-      "css": ".ds-pills{display:flex;gap:8px;flex-wrap:wrap}.ds-pill{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px 0 7px;border-radius:6px;font-size:12px;font-weight:500;white-space:nowrap}.ds-pill::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.85}.ds-pill.a{background:#FBE9E7;color:#B3180F}.ds-pill.p{background:#F1EFEA;color:#161616}.ds-pill.n{background:#EFEDE8;color:#3F3C37}.ds-pill.g{background:#E7F2EA;color:#22603B}.ds-pill.x{background:#E8E5DF;color:#57534E}"
+      "css": ".ds-pills{display:flex;gap:8px;flex-wrap:wrap}.ds-pill{font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px 0 7px;border-radius:6px;font-size:12px;font-weight:500;white-space:nowrap}.ds-pill::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.85}.ds-pill.a{background:#FBE9E7;color:#B3180F}.ds-pill.p{background:#F1EFEA;color:#161616}.ds-pill.n{background:#EFEDE8;color:#3F3C37}.ds-pill.g{background:#E7F2EA;color:#22603B}.ds-pill.x{background:#E8E5DF;color:#57534E}"
     },
     {
       "name": "Figure Tile",
@@ -511,7 +511,7 @@
       "refersTo": "tile",
       "description": "White bento tile with a condensed headline figure; lifts on hover when it opens something.",
       "html": "<a class=\"ds-tile\" href=\"#\"><span class=\"k\">Saldo kas</span><span class=\"v\">Rp3,38 M</span><span class=\"s\">Rp3.375.415.000</span></a>",
-      "css": ".ds-tile{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;display:flex;flex-direction:column;gap:4px;width:280px;padding:16px 18px;background:#FFFFFF;border-radius:14px;color:#161616;text-decoration:none;transition:transform .16s ease,box-shadow .16s ease}.ds-tile:hover{transform:translateY(-2px);box-shadow:0 14px 30px -16px rgba(22,22,22,.28)}.ds-tile:focus-visible{outline:2px solid #161616;outline-offset:2px}.ds-tile .k{font-size:12.5px;color:#66625B}.ds-tile .v{font-size:56px;font-weight:800;font-stretch:70%;letter-spacing:-.025em;line-height:1.15;font-variant-numeric:tabular-nums}.ds-tile .s{font-size:11.5px;color:#66625B}"
+      "css": ".ds-tile{font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;display:flex;flex-direction:column;gap:4px;width:280px;padding:16px 18px;background:#FFFFFF;border-radius:14px;color:#161616;text-decoration:none;transition:transform .16s ease,box-shadow .16s ease}.ds-tile:hover{transform:translateY(-2px);box-shadow:0 14px 30px -16px rgba(22,22,22,.28)}.ds-tile:focus-visible{outline:2px solid #161616;outline-offset:2px}.ds-tile .k{font-size:12.5px;color:#66625B}.ds-tile .v{font-size:56px;font-weight:800;font-stretch:70%;letter-spacing:-.025em;line-height:1.15;font-variant-numeric:tabular-nums}.ds-tile .s{font-size:11.5px;color:#66625B}"
     },
     {
       "name": "Cash Calendar",
@@ -519,7 +519,7 @@
       "refersTo": "calendar-cell",
       "description": "Signature: two-week grid of day cells; today black, Sundays red, bar length equals value.",
       "html": "<div class=\"ds-kal\"><div class=\"kd\"><div class=\"h\"><b>14</b><span>sab</span></div><div class=\"v\"><span>+67,9 jt</span><span class=\"o\">−66,9 jt</span></div><div class=\"b\"><i style=\"width:12%\"></i><em style=\"width:12%\"></em></div></div><div class=\"kd sun\"><div class=\"h\"><b>15</b><span>min</span></div><div class=\"v\"><span>+38,9 jt</span><span class=\"o\">−38,6 jt</span></div><div class=\"b\"><i style=\"width:7%\"></i><em style=\"width:7%\"></em></div></div><div class=\"kd\"><div class=\"h\"><b>16</b><span>sen</span></div><div class=\"v\"><span>+387 jt</span><span class=\"o\">−383 jt</span></div><div class=\"b\"><i style=\"width:34%\"></i><em style=\"width:34%\"></em></div></div><div class=\"kd today\"><div class=\"h\"><b>17</b><span>hari ini</span></div><div class=\"v\"><span>+1,13 M</span><span class=\"o\">−1,08 M</span></div><div class=\"b\"><i style=\"width:100%\"></i><em style=\"width:96%\"></em></div></div></div>",
-      "css": ".ds-kal{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;display:grid;grid-template-columns:repeat(4,120px);gap:6px;padding:14px;background:#FFFFFF;border-radius:14px}.ds-kal .kd{background:#F4F4F2;border-radius:10px;padding:9px 10px 10px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;color:#161616;transition:transform .16s ease,box-shadow .16s ease}.ds-kal .kd:hover{transform:translateY(-1px);box-shadow:0 14px 30px -16px rgba(22,22,22,.28)}.ds-kal .h{display:flex;align-items:baseline;justify-content:space-between}.ds-kal .h b{font-size:28px;font-weight:800;font-stretch:65%;line-height:.9}.ds-kal .h span{font-size:11.5px;color:#66625B}.ds-kal .v{display:flex;flex-direction:column;font-size:12px;line-height:1.3;font-variant-numeric:tabular-nums}.ds-kal .v .o{color:#66625B}.ds-kal .b{display:flex;flex-direction:column;gap:2px}.ds-kal .b i,.ds-kal .b em{display:block;height:3px;border-radius:2px;background:#161616;min-width:2px}.ds-kal .b em{background:#C9C3B8}.ds-kal .sun .h b{color:#D7261E}.ds-kal .today{background:#161616;color:#FFFFFF}.ds-kal .today .h span,.ds-kal .today .v,.ds-kal .today .v .o{color:#E9E5DC}.ds-kal .today .b i{background:#FFFFFF}.ds-kal .today .b em{background:#8A857C}"
+      "css": ".ds-kal{font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;display:grid;grid-template-columns:repeat(4,120px);gap:6px;padding:14px;background:#FFFFFF;border-radius:14px}.ds-kal .kd{background:#F4F4F2;border-radius:10px;padding:9px 10px 10px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;color:#161616;transition:transform .16s ease,box-shadow .16s ease}.ds-kal .kd:hover{transform:translateY(-1px);box-shadow:0 14px 30px -16px rgba(22,22,22,.28)}.ds-kal .h{display:flex;align-items:baseline;justify-content:space-between}.ds-kal .h b{font-size:28px;font-weight:800;font-stretch:65%;line-height:.9}.ds-kal .h span{font-size:11.5px;color:#66625B}.ds-kal .v{display:flex;flex-direction:column;font-size:12px;line-height:1.3;font-variant-numeric:tabular-nums}.ds-kal .v .o{color:#66625B}.ds-kal .b{display:flex;flex-direction:column;gap:2px}.ds-kal .b i,.ds-kal .b em{display:block;height:3px;border-radius:2px;background:#161616;min-width:2px}.ds-kal .b em{background:#C9C3B8}.ds-kal .sun .h b{color:#D7261E}.ds-kal .today{background:#161616;color:#FFFFFF}.ds-kal .today .h span,.ds-kal .today .v,.ds-kal .today .v .o{color:#E9E5DC}.ds-kal .today .b i{background:#FFFFFF}.ds-kal .today .b em{background:#8A857C}"
     },
     {
       "name": "Calendar-Sheet Day Header",
@@ -527,7 +527,7 @@
       "refersTo": "day-header-numeral",
       "description": "Day opener on Buku Kas, Laporan and the activity feed.",
       "html": "<div class=\"ds-dh\"><span class=\"n\">22</span><span class=\"t\"><b>Minggu</b>November 2026</span></div>",
-      "css": ".ds-dh{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:12px;padding:12px 16px;background:#E7E7E4;border-radius:12px}.ds-dh .n{font-size:30px;font-weight:800;font-stretch:65%;line-height:1;min-width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:#FFFFFF;color:#D7261E}.ds-dh .t{display:flex;flex-direction:column;line-height:1.2;font-size:12.5px;font-weight:500;color:#66625B}.ds-dh .t b{font-size:14px;font-weight:700;color:#161616}"
+      "css": ".ds-dh{font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:12px;padding:12px 16px;background:#E7E7E4;border-radius:12px}.ds-dh .n{font-size:30px;font-weight:800;font-stretch:65%;line-height:1;min-width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:#FFFFFF;color:#D7261E}.ds-dh .t{display:flex;flex-direction:column;line-height:1.2;font-size:12.5px;font-weight:500;color:#66625B}.ds-dh .t b{font-size:14px;font-weight:700;color:#161616}"
     }
   ],
   "narrative": {
@@ -535,7 +535,7 @@
     "overview": "The admin reads like the pocket calendar a gold shop hands its customers every year. Time is the frame: the dashboard opens on the date set as a condensed black headline with the day number in red, cash is read day by day as calendar cells, and ledger and report days are announced by calendar-sheet numerals. Black condensed numerals carry the weight; red marks only the days and items that need the admin.\n\nThe material is paper. White sheets sit on a near-neutral paper-gray ground with no outlines and no resting shadows. Separation comes from tone, spacing, zebra fills and hover fills, never from hairlines. Composition is a bento of white tiles; a data table is one large tile, not a stack of bordered rows. Density is that of an operations tool: tabular figures, 13px row padding, compact labels.\n\nThe world explicitly refuses the outlined-card SaaS template and the cream \"AI default\" ground (#EDEBE6 was rejected for #E7E7E4 by the owner). It also stays clear of black-and-gold luxury: the gold business is told through the calendar, never through gold colour.",
     "keyCharacteristics": [
       "Date-led: the date headline, the 14-day cash calendar and calendar-sheet day headers make time the organising frame.",
-      "Condensed heavy Archivo for titles, the date and every headline figure; regular-width Archivo for everything else.",
+      "Condensed bold IBM Plex Sans for titles and the date; IBM Plex Mono for inline figures and codes; regular-width Plex Sans for everything else.",
       "White sheets on paper gray, separated by tone and space, with no hairlines.",
       "One red, rationed to attention, today and Sundays.",
       "Ink is the action colour: primary buttons, the active nav item and today's cell are black."
@@ -558,7 +558,7 @@
       },
       {
         "name": "The Printed Numeral Rule",
-        "body": "Any number the admin is meant to read first (date, hero figure, KPI, calendar day) is condensed Archivo 800. Inline figures in tables stay normal width with tabular numerals.",
+        "body": "Any number the admin is meant to read first (date, hero figure, KPI, calendar day) is condensed IBM Plex Sans 700 on one line. Inline figures (tables, ledger, calendar days) are IBM Plex Mono.",
         "section": "typography"
       },
       {
@@ -569,7 +569,7 @@
     ],
     "dos": [
       "Do separate surfaces by tone and space: white sheets on #E7E7E4, Sheet Tint and Zebra inside them.",
-      "Do set every headline number and the date in condensed Archivo 800.",
+      "Do set headline numbers and the date in condensed IBM Plex Sans 700, and inline figures in IBM Plex Mono.",
       "Do keep amounts in ink and let the + / − sign carry direction.",
       "Do reserve Calendar Red for attention, today and Sundays.",
       "Do make bar length equal the exact value.",
