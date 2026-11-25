@@ -1,0 +1,586 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-25T11:20:08+00:00",
+  "title": "Design System: Lantak",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper Gray",
+        "canonical": "#E7E7E4",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 106.5)",
+          "oklch(26.4% 0.002 106.5)",
+          "oklch(37.9% 0.003 106.5)",
+          "oklch(49.3% 0.004 106.5)",
+          "oklch(60.7% 0.004 106.5)",
+          "oklch(72.1% 0.003 106.5)",
+          "oklch(83.6% 0.002 106.5)",
+          "oklch(95.0% 0.002 106.5)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Sheet White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "Sheet Tint",
+        "canonical": "#F4F4F2",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 106.4)",
+          "oklch(26.4% 0.002 106.4)",
+          "oklch(37.9% 0.002 106.4)",
+          "oklch(49.3% 0.002 106.4)",
+          "oklch(60.7% 0.002 106.4)",
+          "oklch(72.1% 0.002 106.4)",
+          "oklch(83.6% 0.002 106.4)",
+          "oklch(95.0% 0.001 106.4)"
+        ]
+      },
+      "zebra": {
+        "role": "neutral",
+        "displayName": "Zebra",
+        "canonical": "#F9F9F7",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 106.4)",
+          "oklch(26.4% 0.002 106.4)",
+          "oklch(37.9% 0.002 106.4)",
+          "oklch(49.3% 0.002 106.4)",
+          "oklch(60.7% 0.002 106.4)",
+          "oklch(72.1% 0.002 106.4)",
+          "oklch(83.6% 0.002 106.4)",
+          "oklch(95.0% 0.001 106.4)"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "#161616",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "#3F3C37",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 80.7)",
+          "oklch(26.4% 0.006 80.7)",
+          "oklch(37.9% 0.007 80.7)",
+          "oklch(49.3% 0.009 80.7)",
+          "oklch(60.7% 0.009 80.7)",
+          "oklch(72.1% 0.007 80.7)",
+          "oklch(83.6% 0.006 80.7)",
+          "oklch(95.0% 0.004 80.7)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink 3",
+        "canonical": "#66625B",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 81.8)",
+          "oklch(26.4% 0.007 81.8)",
+          "oklch(37.9% 0.009 81.8)",
+          "oklch(49.3% 0.011 81.8)",
+          "oklch(60.7% 0.011 81.8)",
+          "oklch(72.1% 0.009 81.8)",
+          "oklch(83.6% 0.007 81.8)",
+          "oklch(95.0% 0.005 81.8)"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Pure Black",
+        "canonical": "#000000",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 0.0)",
+          "oklch(26.4% 0.000 0.0)",
+          "oklch(37.9% 0.000 0.0)",
+          "oklch(49.3% 0.000 0.0)",
+          "oklch(60.7% 0.000 0.0)",
+          "oklch(72.1% 0.000 0.0)",
+          "oklch(83.6% 0.000 0.0)",
+          "oklch(95.0% 0.000 0.0)"
+        ]
+      },
+      "accent-soft": {
+        "role": "neutral",
+        "displayName": "Accent Soft",
+        "canonical": "#F1EFEA",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 88.6)",
+          "oklch(26.4% 0.004 88.6)",
+          "oklch(37.9% 0.005 88.6)",
+          "oklch(49.3% 0.006 88.6)",
+          "oklch(60.7% 0.006 88.6)",
+          "oklch(72.1% 0.005 88.6)",
+          "oklch(83.6% 0.004 88.6)",
+          "oklch(95.0% 0.003 88.6)"
+        ]
+      },
+      "tone-fill": {
+        "role": "neutral",
+        "displayName": "Tone Fill",
+        "canonical": "#EFEDE8",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 88.6)",
+          "oklch(26.4% 0.004 88.6)",
+          "oklch(37.9% 0.005 88.6)",
+          "oklch(49.3% 0.006 88.6)",
+          "oklch(60.7% 0.006 88.6)",
+          "oklch(72.1% 0.005 88.6)",
+          "oklch(83.6% 0.004 88.6)",
+          "oklch(95.0% 0.003 88.6)"
+        ]
+      },
+      "tone-fill-press": {
+        "role": "neutral",
+        "displayName": "Tone Fill Press",
+        "canonical": "#E4E1DA",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 87.5)",
+          "oklch(26.4% 0.006 87.5)",
+          "oklch(37.9% 0.007 87.5)",
+          "oklch(49.3% 0.009 87.5)",
+          "oklch(60.7% 0.009 87.5)",
+          "oklch(72.1% 0.007 87.5)",
+          "oklch(83.6% 0.006 87.5)",
+          "oklch(95.0% 0.004 87.5)"
+        ]
+      },
+      "stone": {
+        "role": "neutral",
+        "displayName": "Stone",
+        "canonical": "#E8E5DF",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 84.6)",
+          "oklch(26.4% 0.005 84.6)",
+          "oklch(37.9% 0.007 84.6)",
+          "oklch(49.3% 0.008 84.6)",
+          "oklch(60.7% 0.008 84.6)",
+          "oklch(72.1% 0.007 84.6)",
+          "oklch(83.6% 0.005 84.6)",
+          "oklch(95.0% 0.004 84.6)"
+        ]
+      },
+      "control-edge": {
+        "role": "neutral",
+        "displayName": "Control Edge",
+        "canonical": "#D6D2C9",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 86.8)",
+          "oklch(26.4% 0.008 86.8)",
+          "oklch(37.9% 0.010 86.8)",
+          "oklch(49.3% 0.012 86.8)",
+          "oklch(60.7% 0.012 86.8)",
+          "oklch(72.1% 0.010 86.8)",
+          "oklch(83.6% 0.008 86.8)",
+          "oklch(95.0% 0.005 86.8)"
+        ]
+      },
+      "out-bar": {
+        "role": "neutral",
+        "displayName": "Out Bar",
+        "canonical": "#C9C3B8",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 82.8)",
+          "oklch(26.4% 0.010 82.8)",
+          "oklch(37.9% 0.012 82.8)",
+          "oklch(49.3% 0.015 82.8)",
+          "oklch(60.7% 0.015 82.8)",
+          "oklch(72.1% 0.012 82.8)",
+          "oklch(83.6% 0.010 82.8)",
+          "oklch(95.0% 0.007 82.8)"
+        ]
+      },
+      "status-mute": {
+        "role": "neutral",
+        "displayName": "Status Mute",
+        "canonical": "#8A857C",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 82.4)",
+          "oklch(26.4% 0.009 82.4)",
+          "oklch(37.9% 0.011 82.4)",
+          "oklch(49.3% 0.013 82.4)",
+          "oklch(60.7% 0.013 82.4)",
+          "oklch(72.1% 0.011 82.4)",
+          "oklch(83.6% 0.009 82.4)",
+          "oklch(95.0% 0.006 82.4)"
+        ]
+      },
+      "ink-on-dark": {
+        "role": "neutral",
+        "displayName": "Ink on Dark",
+        "canonical": "#E9E5DC",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 86.8)",
+          "oklch(26.4% 0.007 86.8)",
+          "oklch(37.9% 0.010 86.8)",
+          "oklch(49.3% 0.012 86.8)",
+          "oklch(60.7% 0.012 86.8)",
+          "oklch(72.1% 0.010 86.8)",
+          "oklch(83.6% 0.007 86.8)",
+          "oklch(95.0% 0.005 86.8)"
+        ]
+      },
+      "red": {
+        "role": "secondary",
+        "displayName": "Calendar Red",
+        "canonical": "#D7261E",
+        "tonalRamp": [
+          "oklch(15.0% 0.088 28.8)",
+          "oklch(26.4% 0.124 28.8)",
+          "oklch(37.9% 0.159 28.8)",
+          "oklch(49.3% 0.194 28.8)",
+          "oklch(60.7% 0.194 28.8)",
+          "oklch(72.1% 0.159 28.8)",
+          "oklch(83.6% 0.124 28.8)",
+          "oklch(95.0% 0.088 28.8)"
+        ]
+      },
+      "red-ink": {
+        "role": "secondary",
+        "displayName": "Red Ink",
+        "canonical": "#B3180F",
+        "tonalRamp": [
+          "oklch(15.0% 0.079 29.4)",
+          "oklch(26.4% 0.110 29.4)",
+          "oklch(37.9% 0.141 29.4)",
+          "oklch(49.3% 0.173 29.4)",
+          "oklch(60.7% 0.173 29.4)",
+          "oklch(72.1% 0.141 29.4)",
+          "oklch(83.6% 0.110 29.4)",
+          "oklch(95.0% 0.079 29.4)"
+        ]
+      },
+      "red-soft": {
+        "role": "secondary",
+        "displayName": "Red Soft",
+        "canonical": "#FBE9E7",
+        "tonalRamp": [
+          "oklch(15.0% 0.008 25.2)",
+          "oklch(26.4% 0.012 25.2)",
+          "oklch(37.9% 0.015 25.2)",
+          "oklch(49.3% 0.018 25.2)",
+          "oklch(60.7% 0.018 25.2)",
+          "oklch(72.1% 0.015 25.2)",
+          "oklch(83.6% 0.012 25.2)",
+          "oklch(95.0% 0.008 25.2)"
+        ]
+      },
+      "red-wash": {
+        "role": "secondary",
+        "displayName": "Red Wash",
+        "canonical": "#FDF3F1",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 31.1)",
+          "oklch(26.4% 0.007 31.1)",
+          "oklch(37.9% 0.008 31.1)",
+          "oklch(49.3% 0.010 31.1)",
+          "oklch(60.7% 0.010 31.1)",
+          "oklch(72.1% 0.008 31.1)",
+          "oklch(83.6% 0.007 31.1)",
+          "oklch(95.0% 0.005 31.1)"
+        ]
+      },
+      "green": {
+        "role": "tertiary",
+        "displayName": "Done Green",
+        "canonical": "#2E7D4F",
+        "tonalRamp": [
+          "oklch(15.0% 0.044 154.6)",
+          "oklch(26.4% 0.062 154.6)",
+          "oklch(37.9% 0.080 154.6)",
+          "oklch(49.3% 0.097 154.6)",
+          "oklch(60.7% 0.097 154.6)",
+          "oklch(72.1% 0.080 154.6)",
+          "oklch(83.6% 0.062 154.6)",
+          "oklch(95.0% 0.044 154.6)"
+        ]
+      },
+      "green-ink": {
+        "role": "tertiary",
+        "displayName": "Green Ink",
+        "canonical": "#22603B",
+        "tonalRamp": [
+          "oklch(15.0% 0.037 154.1)",
+          "oklch(26.4% 0.052 154.1)",
+          "oklch(37.9% 0.066 154.1)",
+          "oklch(49.3% 0.081 154.1)",
+          "oklch(60.7% 0.081 154.1)",
+          "oklch(72.1% 0.066 154.1)",
+          "oklch(83.6% 0.052 154.1)",
+          "oklch(95.0% 0.037 154.1)"
+        ]
+      },
+      "green-soft": {
+        "role": "tertiary",
+        "displayName": "Green Soft",
+        "canonical": "#E7F2EA",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 154.5)",
+          "oklch(26.4% 0.009 154.5)",
+          "oklch(37.9% 0.012 154.5)",
+          "oklch(49.3% 0.014 154.5)",
+          "oklch(60.7% 0.014 154.5)",
+          "oklch(72.1% 0.012 154.5)",
+          "oklch(83.6% 0.009 154.5)",
+          "oklch(95.0% 0.007 154.5)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Date Headline",
+        "purpose": "Dashboard date line, uppercase, day number in red."
+      },
+      "headline": {
+        "displayName": "Page Title",
+        "purpose": "Uppercase condensed page titles."
+      },
+      "figure-hero": {
+        "displayName": "Hero Figure",
+        "purpose": "Saldo kas hero tile."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "KPI, summary-strip and total figures."
+      },
+      "calendar-numeral": {
+        "displayName": "Calendar Numeral",
+        "purpose": "Day numbers in calendar cells and day headers."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Tile and card titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Filters, field labels, meta."
+      },
+      "table-head": {
+        "displayName": "Table Head",
+        "purpose": "Unfilled table column heads in Ink 3."
+      }
+    },
+    "shadows": [
+      {
+        "name": "lift",
+        "value": "0 14px 30px -16px rgba(22,22,22,.28)",
+        "purpose": "Hover on openable tiles and calendar cells."
+      },
+      {
+        "name": "float",
+        "value": "0 14px 34px -14px rgba(22,22,22,.35)",
+        "purpose": "Chart tooltip and toasts."
+      },
+      {
+        "name": "dialog",
+        "value": "0 30px 80px -20px rgba(22,22,22,.45)",
+        "purpose": "Modal dialogs over a 42% ink scrim with 3px blur."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 3px rgba(22,22,22,.15)",
+        "purpose": "Input focus, with an ink border."
+      }
+    ],
+    "motion": [
+      {
+        "name": "hover-lift",
+        "value": "transform .16s ease, box-shadow .16s ease",
+        "purpose": "1-2px rise with Lift on openable surfaces."
+      },
+      {
+        "name": "press",
+        "value": "scale(.97), .12s ease",
+        "purpose": "Buttons, chips and segmented controls on press."
+      },
+      {
+        "name": "drawer",
+        "value": "transform .3s cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Phone off-canvas sidebar."
+      },
+      {
+        "name": "enter",
+        "value": "GSAP power3.out, .28-.35s",
+        "purpose": "Dialogs, toasts, inline forms and bar fills; skipped under reduced motion."
+      },
+      {
+        "name": "flash",
+        "value": "2.4s ease-out from #F1EFEA",
+        "purpose": "Newly added activity or ledger row."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "560px"
+      },
+      {
+        "name": "tablet",
+        "value": "880px"
+      },
+      {
+        "name": "bento-stack",
+        "value": "1100px"
+      },
+      {
+        "name": "bento-compact",
+        "value": "1240px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink-filled action; one per context.",
+      "html": "<button class=\"ds-btn-primary\">Konfirmasi Bayar</button>",
+      "css": ".ds-btn-primary{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:0;border-radius:8px;background:#161616;color:#FFFFFF;font-weight:500;font-size:13.5px;cursor:pointer;transition:background .15s,transform .12s ease}.ds-btn-primary:hover{background:#000000}.ds-btn-primary:active{transform:scale(.97)}.ds-btn-primary:focus-visible{outline:2px solid #161616;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Tone-filled secondary action, never outlined.",
+      "html": "<button class=\"ds-btn-secondary\">Unggah bukti</button>",
+      "css": ".ds-btn-secondary{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:0;border-radius:8px;background:#EFEDE8;color:#161616;font-weight:500;font-size:13.5px;cursor:pointer;transition:background .15s,transform .12s ease}.ds-btn-secondary:hover{background:#E4E1DA}.ds-btn-secondary:active{transform:scale(.97)}.ds-btn-secondary:focus-visible{outline:2px solid #161616;outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Row Action",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Per-row action in tables: label plus chevron.",
+      "html": "<a class=\"ds-btn-ghost\" href=\"#\">Kelola<svg width=\"16\" height=\"16\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M181.66 133.66l-80 80a8 8 0 0 1-11.32-11.32L164.69 128 90.34 53.66a8 8 0 0 1 11.32-11.32l80 80a8 8 0 0 1 0 11.32Z\"/></svg></a>",
+      "css": ".ds-btn-ghost{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 11px;border-radius:8px;color:#3F3C37;font-weight:500;font-size:12.5px;text-decoration:none;transition:background .15s}.ds-btn-ghost:hover{background:#EFEDE8;color:#161616}.ds-btn-ghost:focus-visible{outline:2px solid #161616;outline-offset:2px}"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "White field with a 1px stroke; ink focus halo.",
+      "html": "<input class=\"ds-input\" type=\"search\" placeholder=\"Cari pesanan, nama, No HP\">",
+      "css": ".ds-input{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;height:36px;width:260px;padding:0 10px;border:1px solid #E4E1DA;border-radius:8px;background:#FFFFFF;color:#161616;font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s}.ds-input:focus{border-color:#161616;box-shadow:0 0 0 3px rgba(22,22,22,.15)}"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "White sheet; the active item is an ink row with an inverted count.",
+      "html": "<nav class=\"ds-nav\"><a class=\"on\" href=\"#\">Dashboard</a><a href=\"#\">Pesanan<span class=\"c\">4</span></a><a href=\"#\">Buku Kas</a></nav>",
+      "css": ".ds-nav{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;display:flex;flex-direction:column;gap:1px;width:212px;padding:14px;background:#FFFFFF;border-radius:14px}.ds-nav a{display:flex;align-items:center;height:38px;padding:0 10px;border-radius:8px;color:#3F3C37;font-weight:500;font-size:14px;text-decoration:none;transition:background .15s,color .15s}.ds-nav a:hover{background:#F1EFEA;color:#161616}.ds-nav a.on{background:#161616;color:#FFFFFF;font-weight:600}.ds-nav .c{margin-left:auto;min-width:22px;height:20px;padding:0 6px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:600;background:#FBE9E7;color:#B3180F}.ds-nav a:focus-visible{outline:2px solid #161616;outline-offset:2px}"
+    },
+    {
+      "name": "Status Pills",
+      "kind": "chip",
+      "refersTo": "pill-attention",
+      "description": "Red for awaiting payment, green for done, gray for in-progress and cancelled.",
+      "html": "<div class=\"ds-pills\"><span class=\"ds-pill a\">Menunggu pembayaran</span><span class=\"ds-pill p\">Dibayar</span><span class=\"ds-pill n\">Sourcing</span><span class=\"ds-pill g\">Selesai</span><span class=\"ds-pill x\">Dibatalkan</span></div>",
+      "css": ".ds-pills{display:flex;gap:8px;flex-wrap:wrap}.ds-pill{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px 0 7px;border-radius:6px;font-size:12px;font-weight:500;white-space:nowrap}.ds-pill::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.85}.ds-pill.a{background:#FBE9E7;color:#B3180F}.ds-pill.p{background:#F1EFEA;color:#161616}.ds-pill.n{background:#EFEDE8;color:#3F3C37}.ds-pill.g{background:#E7F2EA;color:#22603B}.ds-pill.x{background:#E8E5DF;color:#57534E}"
+    },
+    {
+      "name": "Figure Tile",
+      "kind": "card",
+      "refersTo": "tile",
+      "description": "White bento tile with a condensed headline figure; lifts on hover when it opens something.",
+      "html": "<a class=\"ds-tile\" href=\"#\"><span class=\"k\">Saldo kas</span><span class=\"v\">Rp3,38 M</span><span class=\"s\">Rp3.375.415.000</span></a>",
+      "css": ".ds-tile{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;display:flex;flex-direction:column;gap:4px;width:280px;padding:16px 18px;background:#FFFFFF;border-radius:14px;color:#161616;text-decoration:none;transition:transform .16s ease,box-shadow .16s ease}.ds-tile:hover{transform:translateY(-2px);box-shadow:0 14px 30px -16px rgba(22,22,22,.28)}.ds-tile:focus-visible{outline:2px solid #161616;outline-offset:2px}.ds-tile .k{font-size:12.5px;color:#66625B}.ds-tile .v{font-size:56px;font-weight:800;font-stretch:70%;letter-spacing:-.025em;line-height:1.15;font-variant-numeric:tabular-nums}.ds-tile .s{font-size:11.5px;color:#66625B}"
+    },
+    {
+      "name": "Cash Calendar",
+      "kind": "custom",
+      "refersTo": "calendar-cell",
+      "description": "Signature: two-week grid of day cells; today black, Sundays red, bar length equals value.",
+      "html": "<div class=\"ds-kal\"><div class=\"kd\"><div class=\"h\"><b>14</b><span>sab</span></div><div class=\"v\"><span>+67,9 jt</span><span class=\"o\">−66,9 jt</span></div><div class=\"b\"><i style=\"width:12%\"></i><em style=\"width:12%\"></em></div></div><div class=\"kd sun\"><div class=\"h\"><b>15</b><span>min</span></div><div class=\"v\"><span>+38,9 jt</span><span class=\"o\">−38,6 jt</span></div><div class=\"b\"><i style=\"width:7%\"></i><em style=\"width:7%\"></em></div></div><div class=\"kd\"><div class=\"h\"><b>16</b><span>sen</span></div><div class=\"v\"><span>+387 jt</span><span class=\"o\">−383 jt</span></div><div class=\"b\"><i style=\"width:34%\"></i><em style=\"width:34%\"></em></div></div><div class=\"kd today\"><div class=\"h\"><b>17</b><span>hari ini</span></div><div class=\"v\"><span>+1,13 M</span><span class=\"o\">−1,08 M</span></div><div class=\"b\"><i style=\"width:100%\"></i><em style=\"width:96%\"></em></div></div></div>",
+      "css": ".ds-kal{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;display:grid;grid-template-columns:repeat(4,120px);gap:6px;padding:14px;background:#FFFFFF;border-radius:14px}.ds-kal .kd{background:#F4F4F2;border-radius:10px;padding:9px 10px 10px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;color:#161616;transition:transform .16s ease,box-shadow .16s ease}.ds-kal .kd:hover{transform:translateY(-1px);box-shadow:0 14px 30px -16px rgba(22,22,22,.28)}.ds-kal .h{display:flex;align-items:baseline;justify-content:space-between}.ds-kal .h b{font-size:28px;font-weight:800;font-stretch:65%;line-height:.9}.ds-kal .h span{font-size:11.5px;color:#66625B}.ds-kal .v{display:flex;flex-direction:column;font-size:12px;line-height:1.3;font-variant-numeric:tabular-nums}.ds-kal .v .o{color:#66625B}.ds-kal .b{display:flex;flex-direction:column;gap:2px}.ds-kal .b i,.ds-kal .b em{display:block;height:3px;border-radius:2px;background:#161616;min-width:2px}.ds-kal .b em{background:#C9C3B8}.ds-kal .sun .h b{color:#D7261E}.ds-kal .today{background:#161616;color:#FFFFFF}.ds-kal .today .h span,.ds-kal .today .v,.ds-kal .today .v .o{color:#E9E5DC}.ds-kal .today .b i{background:#FFFFFF}.ds-kal .today .b em{background:#8A857C}"
+    },
+    {
+      "name": "Calendar-Sheet Day Header",
+      "kind": "custom",
+      "refersTo": "day-header-numeral",
+      "description": "Day opener on Buku Kas, Laporan and the activity feed.",
+      "html": "<div class=\"ds-dh\"><span class=\"n\">22</span><span class=\"t\"><b>Minggu</b>November 2026</span></div>",
+      "css": ".ds-dh{font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:12px;padding:12px 16px;background:#E7E7E4;border-radius:12px}.ds-dh .n{font-size:30px;font-weight:800;font-stretch:65%;line-height:1;min-width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:#FFFFFF;color:#D7261E}.ds-dh .t{display:flex;flex-direction:column;line-height:1.2;font-size:12.5px;font-weight:500;color:#66625B}.ds-dh .t b{font-size:14px;font-weight:700;color:#161616}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Kalender Saku Toko Emas",
+    "overview": "The admin reads like the pocket calendar a gold shop hands its customers every year. Time is the frame: the dashboard opens on the date set as a condensed black headline with the day number in red, cash is read day by day as calendar cells, and ledger and report days are announced by calendar-sheet numerals. Black condensed numerals carry the weight; red marks only the days and items that need the admin.\n\nThe material is paper. White sheets sit on a near-neutral paper-gray ground with no outlines and no resting shadows. Separation comes from tone, spacing, zebra fills and hover fills, never from hairlines. Composition is a bento of white tiles; a data table is one large tile, not a stack of bordered rows. Density is that of an operations tool: tabular figures, 13px row padding, compact labels.\n\nThe world explicitly refuses the outlined-card SaaS template and the cream \"AI default\" ground (#EDEBE6 was rejected for #E7E7E4 by the owner). It also stays clear of black-and-gold luxury: the gold business is told through the calendar, never through gold colour.",
+    "keyCharacteristics": [
+      "Date-led: the date headline, the 14-day cash calendar and calendar-sheet day headers make time the organising frame.",
+      "Condensed heavy Archivo for titles, the date and every headline figure; regular-width Archivo for everything else.",
+      "White sheets on paper gray, separated by tone and space, with no hairlines.",
+      "One red, rationed to attention, today and Sundays.",
+      "Ink is the action colour: primary buttons, the active nav item and today's cell are black."
+    ],
+    "rules": [
+      {
+        "name": "The Calendar Red Rule",
+        "body": "Red appears only for attention, today and Sundays. If an element is red and nothing about it needs the admin today, it is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Signed Amount Rule",
+        "body": "Amounts are set in ink; the sign (+ / −) carries direction. Cash-in is not green and cash-out is not red.",
+        "section": "colors"
+      },
+      {
+        "name": "The Status Tone Rule",
+        "body": "Status colour is three-valued: red for awaiting payment, green for done, gray for everything in progress and for cancelled. Paid is ink on Accent Soft.",
+        "section": "colors"
+      },
+      {
+        "name": "The Printed Numeral Rule",
+        "body": "Any number the admin is meant to read first (date, hero figure, KPI, calendar day) is condensed Archivo 800. Inline figures in tables stay normal width with tabular numerals.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Line Rule",
+        "body": "No hairlines between containers or between table rows. Tone, spacing, zebra rows and hover fill do the separating.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do separate surfaces by tone and space: white sheets on #E7E7E4, Sheet Tint and Zebra inside them.",
+      "Do set every headline number and the date in condensed Archivo 800.",
+      "Do keep amounts in ink and let the + / − sign carry direction.",
+      "Do reserve Calendar Red for attention, today and Sundays.",
+      "Do make bar length equal the exact value.",
+      "Do make primary actions ink and secondary actions tone-filled."
+    ],
+    "donts": [
+      "Don't draw hairlines between containers or table rows.",
+      "Don't outline tiles or secondary buttons.",
+      "Don't use green or red to signal money direction; green is the done status only.",
+      "Don't use the cream #EDEBE6 ground; the owner rejected it as the AI default.",
+      "Don't introduce gold, black-and-gold or glitter treatments."
+    ]
+  }
+}
