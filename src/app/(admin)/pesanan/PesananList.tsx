@@ -106,7 +106,7 @@ export default function PesananList({ orders, shop, initialStatus, initialQuery 
 
       <div className="table-wrap">
         <table className="orders">
-          <thead><tr><th>Kode</th><th>Pelanggan</th><th className="r">Total</th><th>Status</th><th>Waktu</th><th className="r">Aksi</th></tr></thead>
+          <thead><tr><th>Kode</th><th>Pelanggan</th><th className="r">Total</th><th>Status</th><th className="c-when">Waktu</th><th className="r">Aksi</th></tr></thead>
           <tbody ref={tbody}>
             {list.length === 0 && <tr><td colSpan={6}><div className="empty"><i className="ph ph-tray" />{term ? 'Tidak ada pesanan yang cocok dengan pencarian.' : 'Belum ada pesanan dengan status ini.'}</div></td></tr>}
             {list.map((o, i) => (

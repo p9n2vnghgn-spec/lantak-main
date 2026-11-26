@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { signIn } from '../actions';
 import { isDemo } from '@/lib/data';
+import ClearOfflineCache from '@/components/ClearOfflineCache';
 
 export const metadata: Metadata = { title: 'Masuk' };
 
@@ -17,6 +18,7 @@ async function Form({ searchParams }: { searchParams: SP }) {
   const { redirect: to = '/', error } = await searchParams;
   return (
     <main className="login">
+      <ClearOfflineCache />
       <form action={signIn}>
         <h1>Lantak</h1>
         <p className="muted small">Masuk dengan akun admin.</p>

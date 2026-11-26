@@ -16,15 +16,21 @@ async function adminClient() {
 async function audit(sb: Awaited<ReturnType<typeof supabaseServer>>, actor: string, action: string, description: string) {
   await sb.from('audit_logs').insert({ actor, action, description });
 }
+/** Proof files live at in|out/<id>/<file> inside the private bucket. */
+const PROOF_PATH = /^(in|out)\/[\w.-]+\/[\w.-]+$/;
 const fail = (e: unknown): Result => ({ ok: false, message: e instanceof Error ? e.message : 'Gagal menyimpan.' });
 
 // ---------- auth ----------
+/** Where to go after login: only a path on this site. Rejects //host and /\host (browsers read both as another host). */
+function safeNext(to: string) {
+  return /^\/(?![\/\\])[^\s]*$/.test(to) && !to.includes('\\') ? to : '/';
+}
 export async function signIn(form: FormData) {
   const to = String(form.get('redirect') || '/');
   const sb = await supabaseServer();
   const { error } = await sb.auth.signInWithPassword({ email: String(form.get('email')), password: String(form.get('password')) });
-  if (error) redirect(`/masuk?error=1&redirect=${encodeURIComponent(to)}`);
-  redirect(to.startsWith('/') && !to.startsWith('//') ? to : '/');
+  if (error) redirect(`/masuk?error=1&redirect=${encodeURIComponent(safeNext(to))}`);
+  redirect(safeNext(to));
 }
 export async function signOut() {
   if (!isDemo()) { const sb = await supabaseServer(); await sb.auth.signOut(); }
@@ -35,6 +41,7 @@ export async function signOut() {
 /** PSD-2: mark paid (with or without proof). The status trigger writes history and the cash-in entry. */
 export async function confirmPayment(orderId: string, proofPath: string | null): Promise<Result> {
   if (isDemo()) return DEMO;
+  if (proofPath !== null && !PROOF_PATH.test(proofPath)) return { ok: false, message: 'Lokasi berkas tidak valid.' };
   try {
     const { sb, email } = await adminClient();
     const { data: o, error } = await sb.from('orders').update({ status: 'DIBAYAR', paid_at: new Date().toISOString(), verified_by: email, payment_proof: proofPath })
@@ -88,7 +95,7 @@ export async function saveUjroh(orderId: string, txType: TxType, items: { id: st
 /** Record an uploaded proof path (the browser uploads the file to the private `proofs` bucket first). */
 export async function setProof(kind: 'in' | 'out', id: string, path: string): Promise<Result> {
   if (isDemo()) return DEMO;
-  if (!/^(in|out)\/[\w.-]+\/[\w.-]+$/.test(path)) return { ok: false, message: 'Lokasi berkas tidak valid.' };
+  if (!PROOF_PATH.test(path)) return { ok: false, message: 'Lokasi berkas tidak valid.' };
   try {
     const { sb, email } = await adminClient();
     if (kind === 'in') {

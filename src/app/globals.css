@@ -1727,6 +1727,37 @@ button.help-btn{border:0;background:none;font:inherit;cursor:pointer}
    keep the track hugging its pills and centre it in the row. */
 .actions > .seg,.head .seg{align-self:center;align-items:center}
 
+/* ---------- Landscape phones and tablets ----------
+   Short screens: the sidebar (desktop or drawer) scrolls as a whole instead of squashing the menu to nothing,
+   and the date tile goes away. Wide touch screens: the tab bar stays a compact centred pill instead of a
+   full-width slab; on short screens it is also lower, with icon and label side by side. */
+@media (max-height:620px){
+  .side{overflow-y:auto !important;overscroll-behavior:contain;scrollbar-width:none}
+  .side > *{flex-shrink:0}
+  .side .nav{flex:none;overflow:visible}
+  .side .side-foot{margin-top:auto}
+  .side-date{display:none !important}
+}
+/* Tablet landscape / small laptops: the orders table drops the time column so the action button stays on screen. */
+@media (min-width:861px) and (max-width:1320px){.orders th.c-when,.orders td.c-when{display:none}.orders{min-width:0}.table-wrap:has(> table.ledger){overflow-x:auto}.pj-strip{grid-template-columns:1fr 1fr !important}.pj-strip > :first-child{grid-column:auto !important}}
+@media (max-width:860px) and (min-width:600px){
+  .tabbar{left:0 !important;right:0 !important;margin:0 auto;width:min(520px,calc(100% - 24px))}
+}
+@media (max-width:860px) and (max-height:500px){
+  .tabbar{width:min(560px,calc(100% - 24px));left:0 !important;right:0 !important;margin:0 auto;padding:4px;bottom:max(6px,env(safe-area-inset-bottom))}
+  .tabbar a{height:40px;flex-direction:row;gap:6px;font-size:var(--fs-meta)}
+  .tabbar a i{font-size:18px}
+  .tabbar .dotc{top:2px}
+  .tab-pill{top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / 5)}
+  .page{padding-bottom:calc(72px + env(safe-area-inset-bottom)) !important}
+  .to-top{bottom:calc(60px + env(safe-area-inset-bottom))}
+  .toasts{bottom:calc(60px + env(safe-area-inset-bottom))}
+  .save-bar{bottom:calc(58px + env(safe-area-inset-bottom))}
+  .no-form .total-card{bottom:calc(56px + env(safe-area-inset-bottom))}
+  body:has(.no-form .total-card) .toasts,body:has(.save-bar) .toasts{bottom:calc(140px + env(safe-area-inset-bottom))}
+  .guide-card{height:100dvh}
+}
+
 /* ---------- Dark-mode details the palette cannot express ---------- */
 /* The app icon is always dark, like the real home-screen icon. */
 .gv-app-ic{display:grid;place-items:center;width:52px;height:52px;border-radius:13px;background:#161616;box-shadow:0 6px 14px -6px rgba(0,0,0,.4);animation:gv-pop 2.4s var(--spring) infinite}
@@ -1753,6 +1784,11 @@ button.help-btn{border:0;background:none;font:inherit;cursor:pointer}
 .theme-ic{display:inline-block;animation:theme-ic .5s var(--spring)}
 @keyframes theme-ic{from{transform:rotate(-90deg) scale(.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){.theme-ic{animation:none}}
+
+
+
+
+
 
 
 

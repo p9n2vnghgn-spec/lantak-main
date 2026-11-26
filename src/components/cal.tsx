@@ -13,7 +13,13 @@ export function CalHead({ t, now }: { t: number; now: number }) {
 
 /** Semicolon CSV, UTF-8 with BOM so Excel (id-ID) opens it correctly. */
 export function downloadCsv(name: string, header: string[], rows: (string | number)[][]) {
-  const q = (v: string | number) => { const s = String(v); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  // Text cells that start like a formula (= + - @, tab, CR) get a leading apostrophe so Excel shows them as text,
+  // not as a formula: customer names and descriptions come from pasted WhatsApp text. Numbers stay numbers.
+  const q = (v: string | number) => {
+    let s = String(v);
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
   const blob = new Blob(['﻿' + [header, ...rows].map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);

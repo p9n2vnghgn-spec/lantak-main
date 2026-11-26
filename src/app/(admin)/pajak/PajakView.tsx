@@ -141,7 +141,7 @@ export default function PajakView({ rows: all }: { rows: TaxRow[] }) {
   return (
     <>
       <div className="head">
-        <div><h1>Pembukuan Pajak</h1><p>PPh Final UMKM 0,5%</p></div>
+        <div><h1>Pembukuan Pajak</h1></div>
         <div className="actions">
           {years.length > 0 && <div className="seg" role="group" aria-label="Tahun pajak">{years.slice().reverse().map(v => <button key={v} className={v === y ? 'on' : ''} onClick={() => pickYear(v)}>{v}</button>)}</div>}
           <button className="btn btn-primary" disabled={busy} onClick={exportXlsx}><i className="ph ph-microsoft-excel-logo" />{busy ? 'Menyusun…' : 'Unduh Excel'}</button>
