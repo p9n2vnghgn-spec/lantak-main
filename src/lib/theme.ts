@@ -23,6 +23,14 @@ export function applyTheme(c: ThemeChoice, from?: { x: number; y: number }) {
   const changes = resolve(c) !== root.dataset.theme;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!changes || !document.startViewTransition) { set(c); return; }
+  // A blurred overlay is open (menu drawer, guide, tour, dialog). View-transition snapshots are flat images and
+  // drop backdrop-filter, so the blur would vanish for the length of the reveal. Cross-fade the colours in place instead.
+  if (document.querySelector('.app.open, .guide-scrim, .tour-scrim, .tour, dialog[open]')) {
+    if (reduce) { set(c); return; }
+    root.classList.add('theme-xfade'); set(c);
+    setTimeout(() => root.classList.remove('theme-xfade'), 420);
+    return;
+  }
   if (reduce) { root.classList.add('theme-fade'); const t = document.startViewTransition(() => set(c)); t.finished.finally(() => root.classList.remove('theme-fade')); return; }
   const x = from?.x ?? innerWidth / 2, y = from?.y ?? innerHeight / 2;
   const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));

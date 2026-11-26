@@ -1781,9 +1781,12 @@ button.help-btn{border:0;background:none;font:inherit;cursor:pointer}
 :root.theme-vt::view-transition-old(root),:root.theme-vt::view-transition-new(root){animation:none;mix-blend-mode:normal}
 :root.theme-vt::view-transition-new(root){z-index:2}
 :root.theme-fade::view-transition-old(root),:root.theme-fade::view-transition-new(root){animation-duration:.2s}
+:root.theme-xfade,:root.theme-xfade *,:root.theme-xfade *::before,:root.theme-xfade *::after{
+  transition:background-color .38s ease,color .38s ease,border-color .38s ease,fill .38s ease,stroke .38s ease,box-shadow .38s ease !important}
 .theme-ic{display:inline-block;animation:theme-ic .5s var(--spring)}
 @keyframes theme-ic{from{transform:rotate(-90deg) scale(.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){.theme-ic{animation:none}}
+
 
 
 
