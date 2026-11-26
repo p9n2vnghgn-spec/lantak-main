@@ -11,6 +11,8 @@ const plexSans = IBM_Plex_Sans({ subsets: ['latin'], weight: 'variable', axes: [
 const plexMono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--f-plex-mono' });
 
 export const viewport: Viewport = {
+  // Lets the page reach the rounded screen edges so env(safe-area-inset-*) reports the home-indicator and corner insets.
+  viewportFit: 'cover',
   themeColor: [{ media: '(prefers-color-scheme: light)', color: '#E7E7E4' }, { media: '(prefers-color-scheme: dark)', color: '#131312' }],
 };
 

@@ -1708,6 +1708,18 @@ button.help-btn{border:0;background:none;font:inherit;cursor:pointer}
   .guide-scrim,.guide-card,.guide-pane,.guide-item,.gv-track .now i,.gv-timer,.gv-fake-search::after{animation:none !important}
 }
 
+/* ---------- Safe areas (iPhone home indicator and rounded corners) ----------
+   With viewport-fit=cover the insets are real: lift the tab bar, the drawer footer and sheets above them,
+   and keep the page's last row clear of the floating tab bar. */
+@media (max-width:860px){
+  .tabbar{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom))}
+  .side{padding-bottom:calc(16px + env(safe-area-inset-bottom)) !important;padding-left:max(16px,env(safe-area-inset-left)) !important}
+  .page{padding-bottom:calc(112px + env(safe-area-inset-bottom)) !important;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .to-top{bottom:calc(96px + env(safe-area-inset-bottom))}
+  .save-bar{bottom:calc(92px + env(safe-area-inset-bottom))}
+  .no-form .total-card{bottom:calc(88px + env(safe-area-inset-bottom))}
+}
+
 /* ---------- Dark-mode details the palette cannot express ---------- */
 /* The app icon is always dark, like the real home-screen icon. */
 .gv-app-ic{display:grid;place-items:center;width:52px;height:52px;border-radius:13px;background:#161616;box-shadow:0 6px 14px -6px rgba(0,0,0,.4);animation:gv-pop 2.4s var(--spring) infinite}
@@ -1734,6 +1746,7 @@ button.help-btn{border:0;background:none;font:inherit;cursor:pointer}
 .theme-ic{display:inline-block;animation:theme-ic .5s var(--spring)}
 @keyframes theme-ic{from{transform:rotate(-90deg) scale(.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){.theme-ic{animation:none}}
+
 
 
 
