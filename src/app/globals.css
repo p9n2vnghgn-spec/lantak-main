@@ -1718,7 +1718,14 @@ button.help-btn{border:0;background:none;font:inherit;cursor:pointer}
   .to-top{bottom:calc(96px + env(safe-area-inset-bottom))}
   .save-bar{bottom:calc(92px + env(safe-area-inset-bottom))}
   .no-form .total-card{bottom:calc(88px + env(safe-area-inset-bottom))}
+  .toasts{bottom:calc(96px + env(safe-area-inset-bottom))}
+  /* Pages with a sticky bar above the tab bar (new-order total, settings save bar): toasts sit above that bar, not on it. */
+  body:has(.no-form .total-card) .toasts,body:has(.save-bar) .toasts{bottom:calc(176px + env(safe-area-inset-bottom))}
 }
+
+/* A segmented control next to a taller button was stretched to the button's height while its pills stayed 26px at the top:
+   keep the track hugging its pills and centre it in the row. */
+.actions > .seg,.head .seg{align-self:center;align-items:center}
 
 /* ---------- Dark-mode details the palette cannot express ---------- */
 /* The app icon is always dark, like the real home-screen icon. */
@@ -1746,6 +1753,8 @@ button.help-btn{border:0;background:none;font:inherit;cursor:pointer}
 .theme-ic{display:inline-block;animation:theme-ic .5s var(--spring)}
 @keyframes theme-ic{from{transform:rotate(-90deg) scale(.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){.theme-ic{animation:none}}
+
+
 
 
 

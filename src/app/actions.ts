@@ -127,6 +127,7 @@ export async function addManualCash(entry: { type: 'IN' | 'OUT'; amount: number;
     const at = entry.date === today ? new Date().toISOString() : `${entry.date}T05:00:00Z`;
     const { error } = await sb.from('cash_transactions').insert({ type: entry.type, source: 'Manual', amount: Math.round(entry.amount), description: entry.desc.trim(), created_by: email, created_at: at });
     if (error) throw new Error(error.message);
+    await audit(sb, email, 'ENTRI_KAS_MANUAL', `${entry.type === 'IN' ? 'masuk' : 'keluar'} ${Math.round(entry.amount)}: ${entry.desc.trim()}`);
     revalidatePath('/kas');
     return { ok: true };
   } catch (e) { return fail(e); }
