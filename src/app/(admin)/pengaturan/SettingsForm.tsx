@@ -32,7 +32,7 @@ export default function SettingsForm({ shop, demo }: { shop: Shop; demo: boolean
 
       <div className="grid-d">
         <div className="col">
-          <section className="card">
+          <section className="card" data-tour="kop">
             <div className="card-h"><h2>Kop invoice</h2></div>
             <div className="card-b nf">
               <label className="field"><span>Nama merek</span><input value={v.brand} onChange={e => set('brand', e.target.value)} /></label>
@@ -48,7 +48,7 @@ export default function SettingsForm({ shop, demo }: { shop: Shop; demo: boolean
           </section>
         </div>
         <div className="col">
-          <section className="card">
+          <section className="card" data-tour="ops">
             <div className="card-h"><h2>Operasional</h2></div>
             <div className="card-b nf">
               <label className="field"><span>Tenggat sourcing (jam)</span><input inputMode="numeric" value={v.deadlineHours || ''} onChange={e => set('deadlineHours', parseInt(e.target.value, 10) || 0)} />
@@ -56,11 +56,11 @@ export default function SettingsForm({ shop, demo }: { shop: Shop; demo: boolean
               <label className="field"><span>Selisih beli-balik per gram</span><span className="money"><em>Rp</em><input inputMode="numeric" value={v.buybackSpread ? v.buybackSpread.toLocaleString('id-ID') : '0'} onChange={e => set('buybackSpread', parseNum(e.target.value))} /></span></label>
             </div>
           </section>
-          <section className="card">
+          <section className="card" data-tour="tampilan">
             <div className="card-h"><h2>Tampilan</h2></div>
             <div className="card-b"><ThemePick /></div>
           </section>
-          <section className="card">
+          <section className="card" data-tour="pratinjau">
             <div className="card-h"><h2>Pratinjau kop</h2></div>
             <div className="card-b kop-prev">
               <b>{v.brand || 'Lantak'}</b><span>Jasa titip logam mulia</span>

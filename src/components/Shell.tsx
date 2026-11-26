@@ -8,7 +8,9 @@ import { motionNow, preloadMotion, reducedMotion } from '@/lib/motion';
 import { useDocTitle, useNow, useStoredFlag } from './time';
 import { applyTheme, originOf, useTheme } from '@/lib/theme';
 import dynamic from 'next/dynamic';
-import { GUIDE_EVENT, ONBOARD_EVENT, TOUR_EVENT, onboardKey } from '@/lib/onboard';
+import { GUIDE_EVENT, ONBOARD_EVENT, TOUR_EVENT, onboardKey, tourKey, toursOffKey } from '@/lib/onboard';
+import { INTRO, PAGES, PAGE_TITLE, pageOf } from './tours';
+import type { TourEnd } from './Tour';
 
 // Fetched only when the welcome or a replay actually shows.
 const Tour = dynamic(() => import('./Tour'), { ssr: false });
@@ -185,15 +187,32 @@ function ThemeToggle() {
   );
 }
 
-/** Shows the welcome once per admin per device, and the tour again whenever Panduan asks for it. */
+/** The welcome once per admin per device, then each page's own tour the first time that page is opened.
+ *  Panduan can replay the menu tour or the current page's tour at any time (TOUR_EVENT, detail 'intro' | 'page'). */
 function OnboardGate({ email }: { email: string }) {
-  const key = onboardKey(email);
-  const seen = useSyncExternalStore(
+  const path = usePathname();
+  const page = pageOf(path);
+  const auto = useSyncExternalStore(
     cb => { addEventListener(ONBOARD_EVENT, cb); addEventListener('storage', cb); return () => { removeEventListener(ONBOARD_EVENT, cb); removeEventListener('storage', cb); }; },
-    () => !!localStorage.getItem(key), () => true);
-  const [replay, setReplay] = useState(false);
-  useEffect(() => { const on = () => setReplay(true); addEventListener(TOUR_EVENT, on); return () => removeEventListener(TOUR_EVENT, on); }, []);
-  const done = useCallback(() => { localStorage.setItem(key, '1'); setReplay(false); dispatchEvent(new Event(ONBOARD_EVENT)); }, [key]);
-  if (seen && !replay) return null;
-  return <Tour welcome={!seen} onDone={done} />;
+    () => !localStorage.getItem(onboardKey(email)) ? 'welcome'
+      : page && !localStorage.getItem(toursOffKey(email)) && !localStorage.getItem(tourKey(email, page)) ? 'page' : '',
+    () => '');
+  const [manual, setManual] = useState<{ kind: 'intro' | 'page'; path: string } | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setManual({ kind: (e as CustomEvent).detail === 'page' ? 'page' : 'intro', path: location.pathname });
+    addEventListener(TOUR_EVENT, on); return () => removeEventListener(TOUR_EVENT, on);
+  }, []);
+  const kind = manual && manual.path === path ? manual.kind : auto || null;
+  const done = useCallback((how: TourEnd) => {
+    if (how === 'none') { setManual(null); return; }
+    if (kind === 'welcome' || kind === 'intro') localStorage.setItem(onboardKey(email), '1');
+    if (how === 'skip') localStorage.setItem(toursOffKey(email), '1');
+    // A finished page tour, or leaving the welcome for Panduan, counts as having seen this page.
+    if (page && (kind === 'page' || how === 'guide')) localStorage.setItem(tourKey(email, page), '1');
+    setManual(null);
+    dispatchEvent(new Event(ONBOARD_EVENT));
+  }, [kind, email, page]);
+  if (!kind || (kind === 'page' && !page)) return null;
+  if (kind === 'page') return <Tour key={`p${path}`} welcome={false} steps={PAGES[page!]} label={PAGE_TITLE[page!]} onDone={done} />;
+  return <Tour key={`${kind}${path}`} welcome={kind === 'welcome'} steps={INTRO} onDone={done} />;
 }

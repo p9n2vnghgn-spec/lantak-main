@@ -26,6 +26,7 @@
 .ph.ph-file-csv:before{content:"\eb1c"}
 .ph.ph-file-image:before{content:"\ea24"}
 .ph.ph-file-pdf:before{content:"\e702"}
+.ph.ph-file-text:before{content:"\e23a"}
 .ph.ph-file-zip:before{content:"\e958"}
 .ph.ph-flask:before{content:"\e79e"}
 .ph.ph-floppy-disk:before{content:"\e248"}
@@ -57,6 +58,7 @@
 .ph.ph-sidebar:before{content:"\eab6"}
 .ph.ph-sidebar-simple:before{content:"\ec24"}
 .ph.ph-sign-out:before{content:"\e42a"}
+.ph.ph-squares-four:before{content:"\e464"}
 .ph.ph-storefront:before{content:"\e470"}
 .ph.ph-sun:before{content:"\e472"}
 .ph.ph-trash:before{content:"\e4a6"}
@@ -96,6 +98,7 @@
 .ph-fill.ph-file-csv:before{content:"\eb1c"}
 .ph-fill.ph-file-image:before{content:"\ea24"}
 .ph-fill.ph-file-pdf:before{content:"\e702"}
+.ph-fill.ph-file-text:before{content:"\e23a"}
 .ph-fill.ph-file-zip:before{content:"\e958"}
 .ph-fill.ph-flask:before{content:"\e79e"}
 .ph-fill.ph-floppy-disk:before{content:"\e248"}
@@ -127,6 +130,7 @@
 .ph-fill.ph-sidebar:before{content:"\eab6"}
 .ph-fill.ph-sidebar-simple:before{content:"\ec24"}
 .ph-fill.ph-sign-out:before{content:"\e42a"}
+.ph-fill.ph-squares-four:before{content:"\e464"}
 .ph-fill.ph-storefront:before{content:"\e470"}
 .ph-fill.ph-sun:before{content:"\e472"}
 .ph-fill.ph-trash:before{content:"\e4a6"}

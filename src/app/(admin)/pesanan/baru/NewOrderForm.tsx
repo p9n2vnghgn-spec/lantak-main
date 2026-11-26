@@ -51,7 +51,7 @@ export default function NewOrderForm({ demo }: { demo: boolean }) {
 
       <div className="grid-d no-form">
         <div className="col">
-          <section className="card">
+          <section className="card" data-tour="paste">
             <div className="card-h"><h2>Tempel dari WhatsApp</h2></div>
             <div className="card-b nf">
               <textarea className="nf-paste" rows={6} value={paste} onChange={e => setPaste(e.target.value)}
@@ -61,7 +61,7 @@ export default function NewOrderForm({ demo }: { demo: boolean }) {
             </div>
           </section>
 
-          <section className="card">
+          <section className="card" data-tour="barang">
             <div className="card-h"><h2>Barang</h2><span className="sub">{rows.length} item</span>
               <div className="end"><div className="seg" role="group" aria-label="Jenis transaksi">
                 <button className={txType === 'TITIP_BELI' ? 'on' : ''} onClick={() => setTxType('TITIP_BELI')}>Titip Beli</button>
@@ -88,7 +88,7 @@ export default function NewOrderForm({ demo }: { demo: boolean }) {
         </div>
 
         <div className="col sticky">
-          <section className="card">
+          <section className="card" data-tour="pelanggan">
             <div className="card-h"><h2>Pelanggan</h2>
               <div className="end"><div className="seg" role="group" aria-label="Sumber">
                 <button className={source === 'manual' ? 'on' : ''} onClick={() => setSource('manual')}>Manual</button>

@@ -220,13 +220,13 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
             held={held} onStep={stepWithUndo} />
 
           {!editUj ? (
-            <section className="card">
+            <section className="card" data-tour="barang">
               <div className="card-h"><h2>Barang</h2><span className="sub">{o.items.length} item · {o.items.reduce((s, i) => s + i.qty, 0)} keping</span>
                 <div className="end"><button className="btn btn-line btn-sm" onClick={() => setEditUj(true)}>Ubah ujroh</button></div></div>
               <ul className="item-sum">{o.items.map(it => <li key={it.id}><span>{it.name} <span className="muted">× {it.qty}</span></span><span className="num">{rp(it.price * it.qty)}</span></li>)}</ul>
             </section>
           ) : (
-          <section className="card">
+          <section className="card" data-tour="barang">
             <div className="card-h"><h2>Barang dan ujroh</h2><span className="sub">{o.items.length} item · {o.items.reduce((s, i) => s + i.qty, 0)} keping</span>
               <div className="end"><div className="seg" role="group" aria-label="Jenis transaksi">
                 <button className={d.txType === 'TITIP_BELI' ? 'on' : ''} onClick={() => setTx('TITIP_BELI')}>Titip Beli</button>
@@ -257,7 +257,7 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
           </section>
           )}
 
-          <section className="card">
+          <section className="card" data-tour="tf-out">
             <div className="card-h"><h2>Bukti TF keluar</h2></div>
             <div style={{ marginTop: 10 }}>
               {o.purchases.length ? o.purchases.map(p => (
@@ -273,7 +273,7 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
             </div>
           </section>
 
-          <section className="card">
+          <section className="card" data-tour="riwayat">
             <div className="card-h"><h2>Riwayat status</h2></div>
             <ol className="timeline">
               {o.events.slice().reverse().map((e, i) => (
@@ -312,7 +312,7 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
             </div>
           </section>
 
-          <section className="card">
+          <section className="card" data-tour="pelanggan">
             <div className="card-h"><h2>Pelanggan</h2></div>
             <div className="card-b">
               <dl className="kv">
@@ -324,7 +324,7 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
             </div>
           </section>
 
-          <section className="card">
+          <section className="card" data-tour="dokumen">
             <div className="card-h"><h2>Dokumen</h2></div>
             <div className="card-b" style={{ paddingTop: 4 }}>
               <div className="doc">
