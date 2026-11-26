@@ -1605,6 +1605,16 @@ th .info-pop{bottom:auto;top:calc(100% + 8px)}
 .tour-act .btn-ghost{margin-right:auto}
 @media (prefers-reduced-motion:reduce){.tour-spot,.tour-bubble{transition:none}.welcome,.tour-bubble,.tour-scrim{animation:none}}
 
+/* Order detail: the item table drops the derived "harga emas dasar" column when the main column is narrow;
+   the per-keping tax table in the side column uses smaller figures so four amounts fit 360px. */
+@media (max-width:1560px){.items .hide-m{display:none}}
+.items input.in{width:104px}
+.tax td.num,.tax th{font-size:var(--fs-meta)}
+.tax td{padding-left:6px}
+.tax-wrap{overflow:visible}
+.tax th:last-child .info-pop{left:auto;right:0;transform:translate(0,4px)}
+.tax th:last-child .info:hover .info-pop,.tax th:last-child .info:focus .info-pop{transform:none}
+
 /* ---------- Dark-mode details the palette cannot express ---------- */
 /* Multiply blending turns the stabilo black on a dark card; draw it as a plain dark-gold well instead. */
 :root[data-theme=dark] .hl::before{mix-blend-mode:normal;opacity:.75}
@@ -1626,6 +1636,8 @@ th .info-pop{bottom:auto;top:calc(100% + 8px)}
 .theme-ic{display:inline-block;animation:theme-ic .5s var(--spring)}
 @keyframes theme-ic{from{transform:rotate(-90deg) scale(.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){.theme-ic{animation:none}}
+
+
 
 
 

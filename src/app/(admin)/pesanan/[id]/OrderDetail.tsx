@@ -1,10 +1,11 @@
 'use client';
+import Info from '@/components/Info';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { STATUS, PAID, DOT, tariff, pathFor, needsSourcing, modalBreakdown, type GoldType, type Order, type Shop, type TxType } from '@/lib/domain';
 import { downloadOne, type Kind } from '@/components/invoice/render';
-import { rp, full, gramTxt, waNum, when, parseNum } from '@/lib/format';
+import { rp, full, gramTxt, waNum, when, parseNum, tone, rpMinus, rpShort, rpSigned } from '@/lib/format';
 import { useNow } from '@/components/time';
 import { useAsk, useToast } from '@/components/ui';
 import { supabaseBrowser } from '@/lib/supabase/browser';
@@ -234,7 +235,7 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
             </div>
             <div style={{ overflowX: 'auto', marginTop: 12 }}>
               <table className="items">
-                <thead><tr><th>Barang</th><th className="r">Jml</th><th>Tipe emas</th><th className="r">Ujroh / keping</th><th className="r hide-s">Harga emas dasar</th><th className="r">Subtotal</th></tr></thead>
+                <thead><tr><th>Barang</th><th className="r">Jml</th><th>Tipe emas</th><th className="r">Ujroh / keping</th><th className="r hide-m">Harga emas dasar</th><th className="r">Subtotal</th></tr></thead>
                 <tbody>
                   {o.items.map(it => { const di = d.items[it.id]; return (
                     <tr key={it.id}>
@@ -242,11 +243,11 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
                       <td className="r num">{it.qty}</td>
                       <td><select className={`in ${di.goldType !== it.goldType ? 'dirty' : ''}`} aria-label="Tipe emas" value={di.goldType} onChange={e => setType(it.id, e.target.value as GoldType)}><option value="ANYAR">Anyar</option><option value="RANDOM">Random</option></select></td>
                       <td className="r"><input className={`in num ${di.ujroh !== it.ujroh ? 'dirty' : ''}`} inputMode="numeric" aria-label="Ujroh per keping" value={di.ujroh.toLocaleString('id-ID')} onChange={e => setUj(it.id, e.target.value)} /></td>
-                      <td className="r num hide-s">{rp(it.price - di.ujroh)}</td>
+                      <td className="r num hide-m">{rp(it.price - di.ujroh)}</td>
                       <td className="r num">{rp(it.price * it.qty)}</td>
                     </tr>); })}
                 </tbody>
-                <tfoot><tr><td colSpan={3}>Total terkunci <span className="lock" style={{ fontWeight: 400, marginLeft: 6 }}><i className="ph ph-lock-simple" />harga dikunci saat pesanan dibuat</span></td><td className="r num" style={{ fontWeight: 500, color: 'var(--ink-2)' }}>{rp(o.items.reduce((s, i) => s + d.items[i.id].ujroh * i.qty, 0))}</td><td className="hide-s" /><td className="r num">{rp(o.total)}</td></tr></tfoot>
+                <tfoot><tr><td colSpan={3}>Total terkunci <span className="lock" style={{ fontWeight: 400, marginLeft: 6 }}><i className="ph ph-lock-simple" />harga dikunci saat pesanan dibuat</span></td><td className="r num" style={{ fontWeight: 500, color: 'var(--ink-2)' }}>{rp(o.items.reduce((s, i) => s + d.items[i.id].ujroh * i.qty, 0))}</td><td className="hide-m" /><td className="r num">{rp(o.total)}</td></tr></tfoot>
               </table>
             </div>
             {dirty ? (
@@ -336,10 +337,10 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
                 <div><div className="tt">Invoice pajak</div><div className="ds">{anyEst ? <span className="tag tag-accent" style={{ height: 18 }}>harga supplier estimasi</span> : anyAlloc ? <span className="tag" style={{ height: 18 }}>modal dialokasikan</span> : 'Modal riil per gramasi'}</div></div>
                 <div className="end">{dlBtn('pajak', 'png')}{dlBtn('pajak', 'pdf')}</div>
                 <div className="tax-wrap"><table className="tax">
-                  <thead><tr><th>Gramasi</th><th>Modal / kp</th><th>Jual / kp</th><th>Untung / kp</th></tr></thead>
+                  <thead><tr><th>Gram</th><th>Modal</th><th>Jual</th><th>Untung<Info>Per keping. Modal = harga beli supplier (estimasi kalau belum dibeli).</Info></th></tr></thead>
                   <tbody>
-                    {o.items.map(it => { const m = Math.round(mb[it.id].modal / it.qty), u = it.price - m; return <tr key={it.id}><td>{gramTxt(it.gram)} <span className="muted">× {it.qty}</span></td><td className="num">{rp(m)}</td><td className="num">{rp(it.price)}</td><td className={`num ${u >= 0 ? 'pos' : 'neg'}`}>{rp(u)}</td></tr>; })}
-                    <tr><td>Total</td><td className="num">{rp(modalTotal)}</td><td className="num">{rp(o.total)}</td><td className={`num ${o.total - modalTotal >= 0 ? 'pos' : 'neg'}`}>{rp(o.total - modalTotal)}</td></tr>
+                    {o.items.map(it => { const m = Math.round(mb[it.id].modal / it.qty), u = it.price - m; return <tr key={it.id}><td>{gramTxt(it.gram)} <span className="muted">× {it.qty}</span></td><td className="num" title={rp(m)}>{rpShort(m)}</td><td className="num" title={rp(it.price)}>{rpShort(it.price)}</td><td className={`num ${tone(u)}`} title={rpMinus(u)}>{rpSigned(u)}</td></tr>; })}
+                    <tr><td>Total</td><td className="num" title={rp(modalTotal)}>{rpShort(modalTotal)}</td><td className="num" title={rp(o.total)}>{rpShort(o.total)}</td><td className={`num ${tone(o.total - modalTotal)}`} title={rpMinus(o.total - modalTotal)}>{rpSigned(o.total - modalTotal)}</td></tr>
                   </tbody>
                 </table></div>
               </div>
