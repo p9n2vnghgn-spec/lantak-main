@@ -136,7 +136,7 @@ export default function Shell({ children, email, waiting, demo }: { children: Re
             <div className="who"><div className="avatar">{email.slice(0, 2).toUpperCase()}</div><div className="lbl" style={{ minWidth: 0 }}><div className="who-mail">{email}</div><div className="who-role">Admin</div></div></div>
             <Link className={`side-set ${section === 'pengaturan' ? 'active' : ''}`} href="/pengaturan" title="Pengaturan" aria-current={section === 'pengaturan' ? 'page' : undefined}><i className="ph ph-gear-six" /><span className="lbl">Pengaturan</span></Link>
             <ThemeToggle />
-            <form action={signOut}><button className="logout" title="Keluar"><i className="ph ph-sign-out" /><span className="lbl">Keluar</span></button></form>
+            <form action={signOut} onSubmit={() => { if ('caches' in window) caches.keys().then(k => k.forEach(n => caches.delete(n))); }}><button className="logout" title="Keluar"><i className="ph ph-sign-out" /><span className="lbl">Keluar</span></button></form>
           </div>
         </aside>
         <div className="scrim" onClick={() => setOpen(false)} />

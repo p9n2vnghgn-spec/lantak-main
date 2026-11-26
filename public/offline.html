@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tidak ada koneksi · Lantak</title>
+<style>
+  :root{color-scheme:light dark;--bg:#E7E7E4;--card:#fff;--ink:#161616;--ink2:#57534C}
+  @media (prefers-color-scheme:dark){:root{--bg:#131312;--card:#1C1B19;--ink:#ECEAE5;--ink2:#ADA89F}}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,sans-serif}
+  main{width:min(380px,100%);padding:28px;border-radius:16px;background:var(--card);text-align:center}
+  h1{margin:0 0 8px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:22px;font-weight:600;letter-spacing:-.02em}
+  h1 svg{flex:none}
+  p{margin:0 0 22px;color:var(--ink2);font-size:15px}
+  button{width:100%;height:46px;border:0;border-radius:10px;background:var(--ink);color:var(--card);font:600 15px inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <h1><svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 17 7 8.5h10l3.5 8.5h-17Z" fill="#D6A84A"/></svg>Tidak ada koneksi</h1>
+  <p>Lantak butuh internet untuk memuat pesanan dan kas terbaru. Periksa sinyal atau Wi-Fi, lalu coba lagi.</p>
+  <button onclick="location.reload()">Coba lagi</button>
+</main>
+<script>addEventListener('online',()=>location.reload())</script>
+</body>
+</html>

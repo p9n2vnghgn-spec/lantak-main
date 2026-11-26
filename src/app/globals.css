@@ -1686,6 +1686,8 @@ button.help-btn{border:0;background:none;font:inherit;cursor:pointer}
 .gi-visual:has(.gv-info-demo){padding-top:52px}
 .gv-sw{display:grid;place-items:center;width:52px;height:40px;border-radius:var(--r-control);font-weight:600;box-shadow:inset 0 0 0 1px var(--line)}
 .gi-visual .seg button{pointer-events:none}
+.gv-app{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:var(--fs-meta);color:var(--ink)}
+@keyframes gv-pop{0%,70%,100%{transform:scale(1)}80%{transform:scale(.9)}}
 
 @media (max-width:760px){
   .guide-scrim{place-items:end stretch;padding:0}
@@ -1707,6 +1709,8 @@ button.help-btn{border:0;background:none;font:inherit;cursor:pointer}
 }
 
 /* ---------- Dark-mode details the palette cannot express ---------- */
+/* The app icon is always dark, like the real home-screen icon. */
+.gv-app-ic{display:grid;place-items:center;width:52px;height:52px;border-radius:13px;background:#161616;box-shadow:0 6px 14px -6px rgba(0,0,0,.4);animation:gv-pop 2.4s var(--spring) infinite}
 /* Theme swatches in the guide show both themes literally, whatever the current one is. */
 .gv-sw.light{background:#FFFFFF;color:#161616}
 .gv-sw.dark{background:#1C1B19;color:#ECEAE5}
@@ -1730,6 +1734,8 @@ button.help-btn{border:0;background:none;font:inherit;cursor:pointer}
 .theme-ic{display:inline-block;animation:theme-ic .5s var(--spring)}
 @keyframes theme-ic{from{transform:rotate(-90deg) scale(.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){.theme-ic{animation:none}}
+
+
 
 
 

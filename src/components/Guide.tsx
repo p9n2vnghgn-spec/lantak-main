@@ -66,6 +66,8 @@ const SECTIONS: Section[] = [
       v: <div className="gv-row"><span>Saldo berjalan</span><span className="info gv-info-demo"><i className="ph ph-info" /><span className="info-pop">Dihitung dari semua entri.</span></span></div> },
     { t: 'Invoice massal', d: 'Di Pesanan, tombol Invoice pelanggan atau pajak hari ini mengunduh semua pesanan dibayar hari ini dalam satu ZIP.',
       v: <div className="gv-row"><span className="btn btn-line btn-sm"><i className="ph ph-file-zip" />Invoice pelanggan hari ini</span></div> },
+    { t: 'Pasang di layar utama HP', d: 'Android (Chrome): menu ⋮ → Instal aplikasi. iPhone (Safari): tombol Bagikan → Tambah ke Layar Utama. Lantak lalu terbuka layar penuh seperti aplikasi.',
+      v: <div className="gv-row"><span className="gv-app"><span className="gv-app-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3.5 17 7 8.5h10l3.5 8.5h-17Z" fill="var(--c-F6D365)" /></svg></span>Lantak</span></div> },
     { t: 'Mode gelap', d: 'Tombol di sidebar, atau Pengaturan → Tampilan untuk mengikuti sistem.',
       v: <div className="gv-row gv-themes"><span className="gv-sw light">Aa</span><span className="gv-sw dark">Aa</span></div> },
   ]},

@@ -4,6 +4,7 @@ import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
 import './icons/icons.css';
 import './globals.css';
 import { THEME_SCRIPT } from '@/lib/theme';
+import SwRegister from '@/components/SwRegister';
 
 // Words in IBM Plex Sans (its condensed width for display titles), figures in IBM Plex Mono. See DESIGN.md.
 const plexSans = IBM_Plex_Sans({ subsets: ['latin'], weight: 'variable', axes: ['wdth'], style: ['normal', 'italic'], variable: '--f-plex-sans' });
@@ -17,13 +18,18 @@ export const metadata: Metadata = {
   title: { default: 'Lantak', template: '%s · Lantak' },
   description: 'Admin jasa titip logam mulia',
   robots: { index: false, follow: false },
+  applicationName: 'Lantak',
+  // iPhone: "Tambah ke Layar Utama" opens full screen with this icon and title.
+  appleWebApp: { capable: true, title: 'Lantak', statusBarStyle: 'default' },
+  icons: { apple: [{ url: '/pwa/apple-180.png', sizes: '180x180' }], icon: [{ url: '/pwa/icon-192.png', sizes: '192x192', type: 'image/png' }] },
+  formatDetection: { telephone: false },
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="id" className={`${plexSans.variable} ${plexMono.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
-      <body>{children}</body>
+      <body>{children}<SwRegister /></body>
     </html>
   );
 }

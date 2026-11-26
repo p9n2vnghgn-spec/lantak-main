@@ -26,6 +26,11 @@
         "value": "rgba(214,168,74,.26)",
         "createdAt": "2026-11-25T23:19:00.437Z",
         "reason": "Claude: warm glow of the sidebar glass light field, decorative backdrop for backdrop-filter"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "plex sans\",ui-sans-serif,system-ui,-apple-system,sans-serif",
+        "createdAt": "2026-11-26T07:38:13.471Z"
       }
     ]
   }
