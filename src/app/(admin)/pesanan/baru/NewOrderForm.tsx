@@ -47,18 +47,17 @@ export default function NewOrderForm({ demo }: { demo: boolean }) {
   return (
     <>
       <Link className="back" href="/pesanan"><i className="ph ph-arrow-left" />Semua pesanan</Link>
-      <div className="head"><div><h1>Pesanan baru</h1><p>Tempel teks WhatsApp untuk mengisi otomatis, atau isi manual. Total dikunci saat disimpan.</p></div></div>
-      {demo && <div className="notice" role="note"><i className="ph ph-flask" /><div>Mode demo: pesanan tidak akan tersimpan.</div></div>}
+      <div className="head"><div><h1>Pesanan baru</h1></div></div>
 
       <div className="grid-d no-form">
         <div className="col">
           <section className="card">
-            <div className="card-h"><h2>Tempel dari WhatsApp</h2><span className="sub">opsional</span></div>
+            <div className="card-h"><h2>Tempel dari WhatsApp</h2></div>
             <div className="card-b nf">
               <textarea className="nf-paste" rows={6} value={paste} onChange={e => setPaste(e.target.value)}
                 placeholder={'Nama: Bu Endang\nHP: 0812 3456 7890\nAlamat: Jl. Dago No. 88, Bandung\nKode pos: 40135\n- Antam 5 gr x2 @ 13.450.000'} />
               <div className="nf-row"><button className="btn btn-line" disabled={!paste.trim()} onClick={fill}><i className="ph ph-magic-wand" />Isi otomatis</button>
-                <span className="hint"><i className="ph ph-info" />Hasilnya bisa diubah sebelum disimpan.</span></div>
+                </div>
             </div>
           </section>
 
@@ -79,7 +78,7 @@ export default function NewOrderForm({ demo }: { demo: boolean }) {
                   <label className="field"><span>Tipe emas</span><select value={r.goldType} onChange={e => setRow(r.key, { goldType: e.target.value as GoldType })}><option value="ANYAR">Anyar</option><option value="RANDOM">Random</option></select></label>
                   <label className="field"><span>Ujroh / keping</span><span className="money"><em>Rp</em><input inputMode="numeric" value={r.ujroh ? r.ujroh.toLocaleString('id-ID') : ''} placeholder={txType === 'TITIP_JUAL' ? 'isi manual' : '0'} onChange={e => setRows(rs => rs.map(x => x.key === r.key ? { ...x, ujroh: parseNum(e.target.value), ujrohTouched: true } : x))} /></span></label>
                   {source === 'manual' && <label className="nf-check"><input type="checkbox" checked={r.needsSourcing} onChange={e => setRow(r.key, { needsSourcing: e.target.checked })} />Perlu sourcing ke supplier</label>}
-                  <div className="nf-sub"><span className="num">{rp(r.price * r.qty)}</span>
+                  <div className="nf-sub"><span className="nf-sub-l">Subtotal <b className="num">{rp(r.price * r.qty)}</b></span>
                     {rows.length > 1 && <button className="btn btn-ghost btn-sm" onClick={() => setRows(rs => rs.filter(x => x.key !== r.key))}><i className="ph ph-trash" />Hapus</button>}</div>
                 </div>
               ))}
@@ -110,7 +109,7 @@ export default function NewOrderForm({ demo }: { demo: boolean }) {
               <div className="big num"><span className={total ? 'hl' : ''} key={total}>{rp(total)}</span></div>
               <span className="lock"><i className="ph ph-lock-simple" />Dikunci saat disimpan</span>
               {err && <p className="nf-err" role="alert">{err}</p>}
-              <button className="btn btn-primary nf-save" disabled={pending} onClick={save}><i className="ph ph-check-circle" />{pending ? 'Menyimpan…' : 'Simpan pesanan'}</button>
+              <button className="btn btn-primary nf-save" disabled={pending} onClick={save}><i className="ph ph-check-circle" />{pending ? 'Menyimpan…' : 'Simpan pesanan'}{demo && <span className="demo-tag" title="Mode demo: tidak benar-benar disimpan">Demo</span>}</button>
               <span className="hint"><i className="ph ph-info" />{source === 'wa' ? 'Pesanan WA langsung selesai setelah dibayar.' : 'Status awal: menunggu pembayaran.'}</span>
             </div>
           </section>

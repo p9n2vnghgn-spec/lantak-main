@@ -43,7 +43,7 @@ export const CHIP_LABEL: Partial<Record<Status, string>> = { MENUNGGU_PEMBAYARAN
 export const PAID: Status[] = ['DIBAYAR', 'SOURCING', 'DIBELI', 'TIBA_DI_KANTOR', 'DIKIRIM', 'SELESAI'];
 // Status colour answers one question: is the money in and the order moving? Red = not paid or stopped,
 // green = paid and moving or done. (Tones stay distinct names so labels and pills can still differ.)
-export const DOT: Record<Tone, string> = { amber: '#D7261E', red: '#D7261E', blue: '#2E7D4F', violet: '#2E7D4F', teal: '#2E7D4F', sky: '#2E7D4F', green: '#2E7D4F' };
+export const DOT: Record<Tone, string> = { amber: 'var(--c-D7261E)', red: 'var(--c-D7261E)', blue: 'var(--c-2E7D4F)', violet: 'var(--c-2E7D4F)', teal: 'var(--c-2E7D4F)', sky: 'var(--c-2E7D4F)', green: 'var(--c-2E7D4F)' };
 
 /** Ujroh tariff per piece (PRD 6.1). Titip Jual has no tariff: entered manually. */
 export function tariff(type: GoldType, gram: number, tx: TxType): number | null {

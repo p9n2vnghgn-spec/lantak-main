@@ -41,7 +41,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
         <dialog ref={dlg} onCancel={() => close(false)}>
           {ask && (
             <form method="dialog" className="dlg" onSubmit={e => { e.preventDefault(); close(ask.check ? { text: text.trim(), checked } : ask.input ? text.trim() : true); }}>
-              <div className="ic" style={{ background: ask.tone === 'red' ? '#FBE9E7' : '#F1EFEA', color: ask.tone === 'red' ? '#B3180F' : '#161616' }}><i className={`ph ${ask.icon}`} /></div>
+              <div className="ic" style={{ background: ask.tone === 'red' ? 'var(--c-FBE9E7)' : 'var(--c-F1EFEA)', color: ask.tone === 'red' ? 'var(--c-B3180F)' : 'var(--c-161616)' }}><i className={`ph ${ask.icon}`} /></div>
               <h4>{ask.title}</h4><p>{ask.body}</p>
               {ask.input && <textarea placeholder={ask.input} value={text} onChange={e => setText(e.target.value)} required autoFocus />}
               {ask.check && <label className="dlg-check"><input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)} />{ask.check}</label>}

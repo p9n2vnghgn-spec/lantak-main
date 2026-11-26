@@ -4,7 +4,8 @@ import { Fragment, useRef, useState } from 'react';
 import { BEBAS, rekapPajak, type RekapMonth, type TaxRow } from '@/lib/domain';
 import { BULAN, MONTHS, rp, niceStep, axisLabel } from '@/lib/format';
 import { useNow } from '@/components/time';
-import { useToast } from '@/components/ui';
+import { useAsk, useToast } from '@/components/ui';
+import Info from '@/components/Info';
 import { Tip, useWidth, type TipState } from '@/components/cal';
 
 type Filter = 'ALL' | 'noIn' | 'noOut' | 'tarif';
@@ -25,7 +26,7 @@ function TaxChart({ rk, last, year }: { rk: RekapMonth[]; last: number; year: nu
   const ticks: number[] = []; for (let v = 0; v <= top; v += step) ticks.push(v);
   const every = iw / 12 < 46 ? 2 : 1;
   const show = (b: number, cx: number, cy: number) => { const m = rk[b]; setHb(b);
-    setTip({ title: `${BULAN[b]} ${year}`, rows: [{ c: '#161616', v: rp(m.K), l: 'Kumulatif' }, { c: 'var(--accent)', v: rp(m.u), l: 'Ujroh bulan ini' }], foot: { v: m.pajak ? rp(m.pajak) : 'Lapor Rp0', l: 'Pajak' }, x: cx, y: cy }); };
+    setTip({ title: `${BULAN[b]} ${year}`, rows: [{ c: 'var(--c-161616)', v: rp(m.K), l: 'Kumulatif' }, { c: 'var(--accent)', v: rp(m.u), l: 'Ujroh bulan ini' }], foot: { v: m.pajak ? rp(m.pajak) : 'Lapor Rp0', l: 'Pajak' }, x: cx, y: cy }); };
   const hide = () => { setHb(null); setTip(null); };
   const kshow = (svg: SVGSVGElement) => { const r = svg.getBoundingClientRect(), b = focusB.current; show(b, r.left + x(b), r.top + y(rk[b].K)); };
   return (
@@ -38,13 +39,13 @@ function TaxChart({ rk, last, year }: { rk: RekapMonth[]; last: number; year: nu
           {rk.map(m => m.b % every === 0 && <text key={m.b} x={x(m.b)} y={H - 8} textAnchor="middle">{MONTHS[m.b]}</text>)}
         </g>
         <path d={area} fill="var(--accent-soft)" opacity=".8" clipPath="url(#below)" />
-        <path d={area} fill="#FBE9E7" clipPath="url(#above)" />
+        <path d={area} style={{ fill: "var(--c-FBE9E7)" }} clipPath="url(#above)" />
         <line className="thr" x1={pl} x2={W - pr} y1={y(BEBAS)} y2={y(BEBAS)} />
         <text className="thr-l" x={pl + 6} y={y(BEBAS) - 6}>Batas bebas pajak Rp500 jt</text>
-        <path d={line} fill="none" stroke="#161616" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <path d={line} fill="none" style={{ stroke: "var(--c-161616)" }} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         {hb !== null && <>
           <line className="xh" x1={x(hb)} x2={x(hb)} y1={pt} y2={pt + ih} opacity={.5} />
-          <circle className="dot" r={4.5} cx={x(hb)} cy={y(rk[hb].K)} fill="var(--surface)" stroke="#161616" strokeWidth={2} />
+          <circle className="dot" r={4.5} cx={x(hb)} cy={y(rk[hb].K)} fill="var(--surface)" style={{ stroke: "var(--c-161616)" }} strokeWidth={2} />
         </>}
         <rect className="hit" x={pl} y={0} width={iw} height={H} fill="transparent" tabIndex={0} aria-label="Geser untuk melihat nilai per bulan"
           onPointerMove={e => { const r = e.currentTarget.ownerSVGElement!.getBoundingClientRect(); show(Math.max(0, Math.min(last, Math.round((e.clientX - r.left - pl) / (iw / 12) - .5))), e.clientX, e.clientY); }}
@@ -59,6 +60,7 @@ function TaxChart({ rk, last, year }: { rk: RekapMonth[]; last: number; year: nu
 export default function PajakView({ rows: all }: { rows: TaxRow[] }) {
   const now = useNow();
   const toast = useToast();
+  const ask = useAsk();
   const [year, setYear] = useState<number | null>(null);
   const [tab, setTab] = useState<'rekap' | 'harian'>('rekap');
   const [month, setMonth] = useState<'ALL' | number>('ALL');
@@ -95,6 +97,13 @@ export default function PajakView({ rows: all }: { rows: TaxRow[] }) {
   const pickYear = (v: number) => { setYear(v); setMonth('ALL'); setFilter('ALL'); setQ(''); setLimit(100); };
 
   async function exportXlsx() {
+    // First export on this device: say once what this file is (and is not), instead of a permanent notice.
+    if (!localStorage.getItem('lantak.pajak-ack')) {
+      const ok = await ask({ icon: 'ph-scales', title: 'Sebelum melapor', confirm: 'Mengerti, unduh',
+        body: `File ini alat bantu, bukan nasihat pajak resmi. Hitungan hanya dari transaksi yang sudah tercatat, jadi pastikan semua pesanan ${y} sudah diinput. Cek penyajiannya ke konsultan pajak.` });
+      if (!ok) return;
+      localStorage.setItem('lantak.pajak-ack', '1');
+    }
     // PJK-6: two sheets matching the owner's existing workbook
     setBusy(true);
     try {
@@ -132,23 +141,18 @@ export default function PajakView({ rows: all }: { rows: TaxRow[] }) {
   return (
     <>
       <div className="head">
-        <div><h1>Pembukuan Pajak</h1><p>PPh Final UMKM 0,5% atas ujroh, disusun otomatis dari pesanan yang sudah dibayar.</p></div>
+        <div><h1>Pembukuan Pajak</h1><p>PPh Final UMKM 0,5%</p></div>
         <div className="actions">
           {years.length > 0 && <div className="seg" role="group" aria-label="Tahun pajak">{years.slice().reverse().map(v => <button key={v} className={v === y ? 'on' : ''} onClick={() => pickYear(v)}>{v}</button>)}</div>}
           <button className="btn btn-primary" disabled={busy} onClick={exportXlsx}><i className="ph ph-microsoft-excel-logo" />{busy ? 'Menyusun…' : 'Unduh Excel'}</button>
         </div>
       </div>
 
-      <div className="notice" role="note"><i className="ph ph-scales" /><div>
-        <b>Alat bantu, bukan nasihat pajak resmi.</b> Hitungan hanya mencakup transaksi yang sudah tercatat di sistem; pastikan semua pesanan tahun {y} sudah diinput sebelum melapor ke DJP Online.
-        <div className="sub2">Ujroh di sini adalah keuntungan riil (total pesanan dikurangi harga beli supplier), berbeda dari ujroh tarif di invoice pelanggan. Konfirmasikan penyajian ini ke konsultan pajak.</div>
-      </div></div>
-
       <div className="strip pj-strip lap-strip">
         <div><span className="k"><i className="ph ph-vault" style={{ color: 'var(--ink-2)' }} />Nilai titipan {y}</span><span className="v num">{rp(nilai)}</span><span className="sm">{rows.length} pesanan dibayar</span></div>
-        <div><span className="k"><i className="ph ph-coins" style={{ color: 'var(--accent)' }} />Total ujroh (omzet)</span><span className="v num">{rp(ujroh)}</span><span className="sm">{nTarif ? `${nTarif} pesanan memakai ujroh tarif` : 'semua dari keuntungan riil'}</span></div>
+        <div><span className="k"><i className="ph ph-coins" style={{ color: 'var(--accent)' }} />Total ujroh (omzet)<Info>Ujroh di sini = keuntungan riil: total pesanan dikurangi harga beli supplier. Berbeda dari ujroh tarif di invoice pelanggan.</Info></span><span className="v num">{rp(ujroh)}</span><span className="sm">{nTarif ? `${nTarif} pesanan memakai ujroh tarif` : 'semua dari keuntungan riil'}</span></div>
         <div><span className="k"><i className="ph ph-gauge" style={{ color: 'var(--ink-2)' }} />Sisa jatah Rp500 jt</span>
-          <span className="v num">{neg(sisa)}</span>
+          <span className={`v num ${sisa < 0 ? 'loss' : ''}`}>{neg(sisa)}</span>
           <div className={`usage ${sisa < 0 ? 'over' : ''}`} role="img" aria-label={`${Math.round(ujroh / BEBAS * 100)}% jatah terpakai`}><span style={{ width: `${used}%` }} /></div>
           <span className="sm">{sisa < 0 ? `terlampaui sejak ${BULAN[crossM?.b ?? 0]}` : `${Math.round(used)}% terpakai`}</span></div>
         <div><span className="k"><i className="ph ph-bank" style={{ color: 'var(--ink-2)' }} />Total pajak terutang</span><span className="v num">{rp(pajak)}</span><span className="sm">{pajak ? (run && run.pajak ? `termasuk ${rp(run.pajak)} bulan berjalan (sementara)` : '0,5% dari ujroh di atas Rp500 jt') : 'belum ada pajak terutang'}</span></div>
@@ -158,7 +162,7 @@ export default function PajakView({ rows: all }: { rows: TaxRow[] }) {
         <section className="card next-due">
           {due ? <>
             <h2 className="nd-h">{BULAN[due.b]} {y} siap dilaporkan</h2>
-            <div className="nd-v num"><span className="hl">{due.pajak ? rp(due.pajak) : 'Lapor Rp0'}</span></div>
+            <div className={`nd-v num ${due.pajak ? 'due' : ''}`}>{due.pajak ? rp(due.pajak) : 'Lapor Rp0'}</div>
             <div className="nd-s">{due.pajak ? `0,5% × ${rp(due.kena)} ujroh di atas batas` : `Ujroh ${rp(due.u)}, kumulatif masih di bawah Rp500 jt`}</div>
             <div className="nd-act">{due.pajak > 0 && <button className="btn btn-primary btn-sm" onClick={() => copy(due.pajak, BULAN[due.b])}><i className="ph ph-copy" />Salin nominal</button>}
               <button className="btn btn-line btn-sm" onClick={() => openHarian({ month: due.b })}>Lihat {rows.filter(r => new Date(r.at).getMonth() === due.b).length} pesanan<i className="ph ph-arrow-right" /></button></div>
@@ -189,7 +193,7 @@ export default function PajakView({ rows: all }: { rows: TaxRow[] }) {
       </div>
 
       <section className="card">
-        <div className="card-h"><h2>Ujroh kumulatif {y}</h2><span className="sub">terhadap batas bebas pajak Rp500 jt</span></div>
+        <div className="card-h"><h2>Ujroh kumulatif {y}</h2></div>
         <TaxChart rk={rk} last={lastMonth} year={y} />
       </section>
 

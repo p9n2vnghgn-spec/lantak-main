@@ -2,9 +2,10 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import type { Order } from '@/lib/domain';
-import { MONTHS, rp, gramTxt, startOfDay, monthStart, isoDate, fromIso, todayISO, niceStep, axisLabel } from '@/lib/format';
+import { MONTHS, rp, rpMinus, tone, gramTxt, startOfDay, monthStart, isoDate, fromIso, todayISO, niceStep, axisLabel } from '@/lib/format';
 import { useNow } from '@/components/time';
 import { useToast } from '@/components/ui';
+import Info from '@/components/Info';
 import { CalHead, Tip, downloadCsv, useWidth, type TipState } from '@/components/cal';
 
 type Preset = 'hari' | 'kemarin' | '7' | 'bulan' | 'custom';
@@ -30,7 +31,7 @@ function Chart({ days, onPick }: { days: Day[]; onPick: (t: number) => void }) {
   const y = (v: number) => pt + (top - v) / (top - bot) * ih, gw = iw / days.length, bw = Math.max(3, Math.min(22, gw * 0.62));
   const every = Math.ceil(days.length / Math.max(1, Math.floor(iw / 56)));
   const ticks: number[] = []; for (let v = bot; v <= top + 1; v += step) ticks.push(v);
-  const show = (d: Day, x: number, yy: number) => setTip({ title: dayTitle(d.t), rows: [{ c: '#161616', v: rp(d.margin), l: 'Margin' }, { c: 'transparent', v: rp(d.jual), l: 'Jual' }, { c: 'transparent', v: rp(d.modal), l: 'Modal' }], foot: { v: String(d.list.length), l: 'Pesanan' }, x, y: yy });
+  const show = (d: Day, x: number, yy: number) => setTip({ title: dayTitle(d.t), rows: [{ c: 'var(--c-161616)', v: rp(d.margin), l: 'Margin' }, { c: 'transparent', v: rp(d.jual), l: 'Jual' }, { c: 'transparent', v: rp(d.modal), l: 'Modal' }], foot: { v: String(d.list.length), l: 'Pesanan' }, x, y: yy });
   return (
     <div className="mchart" ref={ref}>
       {cw > 0 && <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Margin bersih per hari">
@@ -67,6 +68,7 @@ export default function LaporanView({ orders }: { orders: Order[] }) {
   const toast = useToast();
   const [preset, setPreset] = useState<Preset>('hari');
   const [from, setFrom] = useState(''), [to, setTo] = useState('');
+  const [onlyFix, setOnlyFix] = useState(false); // show only orders whose purchase data is missing or incomplete
   if (now === null) return <div className="head"><div><h1>Laporan Margin</h1><p>Menyiapkan…</p></div></div>;
 
   const s0 = startOfDay(now);
@@ -74,13 +76,14 @@ export default function LaporanView({ orders }: { orders: Order[] }) {
     custom: [from ? fromIso(from) : s0, (to ? fromIso(to) : s0) + 864e5], hari: [s0, s0 + 864e5] } as Record<Preset, number[]>)[preset];
   const rows = orders.filter(o => !['MENUNGGU_PEMBAYARAN', 'DIBATALKAN'].includes(o.status) && o.items.length && o.createdAt >= a && o.createdAt < b)
     .sort((x, y) => x.createdAt - y.createdAt).map(marginRow);
+  const fixCount = rows.filter(r => !r.has || r.partial).length;
+  const shownRows = onlyFix && fixCount ? rows.filter(r => !r.has || r.partial) : rows;
   const days: Day[] = [];
   for (let t = startOfDay(a); t < Math.min(b, s0 + 864e5); t = startOfDay(t + 36 * 36e5)) {
-    const list = rows.filter(r => startOfDay(r.o.createdAt) === t);
+    const list = shownRows.filter(r => startOfDay(r.o.createdAt) === t);
     days.push({ t, list, jual: list.reduce((s, r) => s + r.jual, 0), modal: list.reduce((s, r) => s + r.modal, 0), margin: list.reduce((s, r) => s + r.margin, 0) });
   }
   const T = { jual: rows.reduce((s, r) => s + r.jual, 0), modal: rows.reduce((s, r) => s + r.modal, 0), margin: rows.reduce((s, r) => s + r.margin, 0) };
-  const noBuy = rows.filter(r => !r.has).length, partial = rows.filter(r => r.partial).length;
   const withOrders = days.filter(d => d.list.length);
   const rangeTxt = days.length <= 1 ? dayTitle(a) : `${new Date(a).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} – ${new Date(b - 1).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}`;
   const today = isoDate(now);
@@ -107,7 +110,7 @@ export default function LaporanView({ orders }: { orders: Order[] }) {
   return (
     <>
       <div className="head">
-        <div><h1>Laporan Margin</h1><p>Pesanan yang sudah dibayar, dikelompokkan per hari menurut tanggal dibuat.</p></div>
+        <div><h1>Laporan Margin</h1></div>
         <div className="actions"><button className="btn btn-line" disabled={!rows.length} onClick={exportCsv}><i className="ph ph-file-csv" />Ekspor CSV</button></div>
       </div>
 
@@ -119,27 +122,25 @@ export default function LaporanView({ orders }: { orders: Order[] }) {
           <span>Dari</span><input type="date" aria-label="Dari tanggal" max={today} value={preset === 'custom' ? from : isoDate(a)} onChange={e => setRange(e.target.value, preset === 'custom' ? to : isoDate(b - 1))} />
           <span>Sampai</span><input type="date" aria-label="Sampai tanggal" max={today} value={preset === 'custom' ? to : isoDate(b - 1)} onChange={e => setRange(preset === 'custom' ? from : isoDate(a), e.target.value)} />
         </div>
-        <div className="ksum"><span>{rangeTxt}</span></div>
+        <div className="ksum">{fixCount > 0 && <button className={`chip fix-chip ${onlyFix ? 'on' : ''}`} aria-pressed={onlyFix} onClick={() => setOnlyFix(!onlyFix)}><i className="ph ph-warning" />Perlu dilengkapi <span className="c">{fixCount}</span></button>}<span>{rangeTxt}</span></div>
       </div>
 
       <div className="strip lap-strip">
         <div><span className="k"><i className="ph ph-receipt" style={{ color: 'var(--ink-2)' }} />Jumlah pesanan</span><span className="v num">{rows.length}</span></div>
-        <div><span className="k"><i className="ph ph-arrow-down-left" style={{ color: '#161616' }} />Omzet</span><span className="v num">{rp(T.jual)}</span></div>
+        <div><span className="k"><i className="ph ph-arrow-down-left" style={{ color: 'var(--c-161616)' }} />Omzet</span><span className="v num">{rp(T.jual)}</span></div>
         <div><span className="k"><i className="ph ph-arrow-up-right" style={{ color: 'var(--ink-3)' }} />Modal riil</span><span className="v num">{rp(T.modal)}</span></div>
-        <div><span className="k"><i className="ph ph-coins" style={{ color: 'var(--accent)' }} />Margin bersih</span><span className={`v num ${T.margin < 0 ? 'neg' : ''}`}><span className={`hl ${T.margin < 0 ? 'red' : ''}`}>{rp(T.margin)}</span><small>{pct(T.margin, T.jual)}</small></span></div>
+        <div><span className="k"><i className="ph ph-coins" style={{ color: 'var(--accent)' }} />Margin bersih</span><span className={`v num ${tone(T.margin)}`}><span className="hl">{rpMinus(T.margin)}</span><small>{pct(T.margin, T.jual)}</small></span></div>
       </div>
 
-      {days.length >= 2 && <section className="card mchart-card"><div className="card-h"><h2>Margin bersih per hari</h2><span className="sub">klik batang untuk membuka harinya</span></div><Chart days={days} onPick={pick} /></section>}
-
-      {(noBuy > 0 || partial > 0) && <div className="foot-note" style={{ margin: '-6px 0 14px' }}><i className="ph ph-warning" style={{ color: '#161616' }} />{noBuy ? `${noBuy} pesanan belum punya data pembelian: modal = jual + ongkir dan margin ditampilkan 0. ` : ''}{partial ? `${partial} pesanan masih punya item yang belum dibeli dari supplier, jadi marginnya sementara.` : ''}</div>}
+      {days.length >= 2 && <section className="card mchart-card"><div className="card-h"><h2>Margin bersih per hari</h2></div><Chart days={days} onPick={pick} /></section>}
 
       <div>
         {withOrders.length ? withOrders.map(d => (
           <section className="card day-card" id={`day-${d.t}`} key={d.t}>
             <div className="day-head"><h2 aria-label={dayTitle(d.t)}><CalHead t={d.t} now={now} /></h2><span className="cnt">{d.list.length} pesanan</span>
-              <div className="tot"><span>Jual<b>{rp(d.jual)}</b></span><span>Modal<b>{rp(d.modal)}</b></span><span>Margin<b className={d.margin >= 0 ? 'pos' : 'neg'}>{rp(d.margin)}</b></span></div></div>
+              <div className="tot"><span>Jual<b>{rp(d.jual)}</b></span><span>Modal<b>{rp(d.modal)}</b></span><span>Margin<b className={tone(d.margin)}>{rpMinus(d.margin)}</b></span></div></div>
             <div className="rep-wrap"><table className="rep">
-              <thead><tr><th>Kode / Pelanggan / No HP</th><th>Rincian barang</th><th>Supplier</th><th className="r">Jual</th><th className="r">Modal riil</th><th className="r">Margin bersih</th></tr></thead>
+              <thead><tr><th>Kode / Pelanggan / No HP</th><th>Rincian barang</th><th>Supplier</th><th className="r">Jual</th><th className="r">Modal riil</th><th className="r">Margin bersih<Info>Jual − pembelian supplier − ongkir. Pesanan tanpa data pembelian dihitung 0. Tanggal = tanggal pesanan dibuat (Dashboard memakai tanggal bayar).</Info></th></tr></thead>
               <tbody>{d.list.map(r => (
                 <tr key={r.o.id}>
                   <td className="whocell"><Link className="code-link" href={`/pesanan/${r.o.id}`}>{r.o.code}</Link><div className="cust" style={{ marginTop: 4 }}>{r.o.customer.name}</div><div className="ph-no">{r.o.customer.phone}</div></td>
@@ -147,17 +148,16 @@ export default function LaporanView({ orders }: { orders: Order[] }) {
                   <td>{r.sup.length ? <div className="sups">{r.sup.map(s => <span className="tag" key={s}>{s}</span>)}</div> : <span className="muted">—</span>}</td>
                   <td className="r num">{rp(r.jual)}</td>
                   <td className="r num">{rp(r.modal)}{r.ongkir > 0 && <div className="m-pct">ongkir {rp(r.ongkir)}</div>}</td>
-                  <td className={`r num ${r.margin > 0 ? 'pos' : r.margin < 0 ? 'neg' : ''}`}>{rp(r.margin)}
+                  <td className={`r num ${tone(r.margin)}`}>{rpMinus(r.margin)}
                     {!r.has ? <div><span className="flag"><i className="ph ph-info" />tanpa data pembelian</span></div> : r.partial ? <div><span className="flag"><i className="ph ph-hourglass-medium" />pembelian belum lengkap</span></div> : <div className="m-pct">{pct(r.margin, r.jual)}</div>}</td>
                 </tr>))}</tbody>
-              <tfoot><tr><td colSpan={3}>Subtotal {new Date(d.t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</td><td className="r num">{rp(d.jual)}</td><td className="r num">{rp(d.modal)}</td><td className={`r num ${d.margin >= 0 ? 'pos' : 'neg'}`}>{rp(d.margin)}</td></tr></tfoot>
+              <tfoot><tr><td colSpan={3}>Subtotal {new Date(d.t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</td><td className="r num">{rp(d.jual)}</td><td className="r num">{rp(d.modal)}</td><td className={`r num ${tone(d.margin)}`}>{rpMinus(d.margin)}</td></tr></tfoot>
             </table></div>
           </section>
         )) : <div className="card"><div className="empty"><i className="ph ph-chart-line" />Belum ada pesanan dibayar yang dibuat pada rentang ini.</div></div>}
       </div>
 
-      {withOrders.length > 1 && <div className="grand"><span className="lbl">Total {rangeTxt}</span><span className="sp" /><span className="it">Pesanan<b>{rows.length}</b></span><span className="it">Jual<b>{rp(T.jual)}</b></span><span className="it">Modal<b>{rp(T.modal)}</b></span><span className="it">Margin<b>{rp(T.margin)}</b></span></div>}
-      <div className="foot-note"><i className="ph ph-info" />Sumber: 500 pesanan terbaru. Margin = jual − pembelian supplier − ongkir. Laporan memakai tanggal dibuat; Dashboard memakai tanggal bayar.</div>
+      {withOrders.length > 1 && <div className="grand"><span className="lbl">Total {rangeTxt}</span><span className="sp" /><span className="it">Pesanan<b>{rows.length}</b></span><span className="it">Jual<b>{rp(T.jual)}</b></span><span className="it">Modal<b>{rp(T.modal)}</b></span><span className="it">Margin<b className={tone(T.margin)}>{rpMinus(T.margin)}</b></span></div>}
     </>
   );
 }

@@ -238,7 +238,7 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
                 <tbody>
                   {o.items.map(it => { const di = d.items[it.id]; return (
                     <tr key={it.id}>
-                      <td><div className="item-n"><span className="cust">{it.name}</span><span className="tag" style={{ background: '#EFEDE8', color: '#3F3C37' }}><i className={`ph ${it.needsSourcing ? 'ph-magnifying-glass' : 'ph-package'}`} />{it.needsSourcing ? 'Perlu sourcing' : 'Ready stock'}</span></div><div className="src num">{gramTxt(it.gram)} · {rp(it.price)} / keping</div></td>
+                      <td><div className="item-n"><span className="cust">{it.name}</span><span className="tag" style={{ background: 'var(--c-EFEDE8)', color: 'var(--c-3F3C37)' }}><i className={`ph ${it.needsSourcing ? 'ph-magnifying-glass' : 'ph-package'}`} />{it.needsSourcing ? 'Perlu sourcing' : 'Ready stock'}</span></div><div className="src num">{gramTxt(it.gram)} · {rp(it.price)} / keping</div></td>
                       <td className="r num">{it.qty}</td>
                       <td><select className={`in ${di.goldType !== it.goldType ? 'dirty' : ''}`} aria-label="Tipe emas" value={di.goldType} onChange={e => setType(it.id, e.target.value as GoldType)}><option value="ANYAR">Anyar</option><option value="RANDOM">Random</option></select></td>
                       <td className="r"><input className={`in num ${di.ujroh !== it.ujroh ? 'dirty' : ''}`} inputMode="numeric" aria-label="Ujroh per keping" value={di.ujroh.toLocaleString('id-ID')} onChange={e => setUj(it.id, e.target.value)} /></td>
@@ -250,21 +250,21 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
               </table>
             </div>
             {dirty ? (
-              <div className="save-bar"><span className="hint"><i className="ph ph-pencil-simple" />{d.txType === 'TITIP_JUAL' ? 'Titip Jual tidak punya tarif, isi ujroh manual.' : 'Ujroh terisi dari tarif dan bisa diubah.'}</span>
+              <div className="save-bar"><span className="hint"><i className="ph ph-pencil-simple" />{d.txType === 'TITIP_JUAL' ? 'Titip Jual: isi ujroh manual' : 'Terisi dari tarif, bisa diubah'}</span>
                 <span style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}><button className="btn btn-ghost btn-sm" onClick={() => setD(freshDraft(o))}>Batal</button><button className="btn btn-primary btn-sm" disabled={pending} onClick={save}>Simpan ujroh</button></span></div>
-            ) : <div className="card-b" style={{ paddingTop: 10 }}><span className="hint"><i className="ph ph-info" />Harga emas dasar = harga satuan dikurangi ujroh. Subtotal tidak berubah.</span></div>}
+            ) : <div className="card-b" style={{ paddingTop: 10 }}><span className="hint"><i className="ph ph-info" />Harga emas = harga satuan − ujroh</span></div>}
           </section>
           )}
 
           <section className="card">
-            <div className="card-h"><h2>Bukti TF keluar</h2><span className="sub">Transfer ke supplier</span></div>
+            <div className="card-h"><h2>Bukti TF keluar</h2></div>
             <div style={{ marginTop: 10 }}>
               {o.purchases.length ? o.purchases.map(p => (
                 <div className="po" key={p.id}>
                   <span className="doc"><span className="ic" style={{ width: 32, height: 32 }}><i className="ph ph-storefront" /></span></span>
                   <div><div className="sup">{p.supplier}</div><div className="small muted">{p.itemId ? o.items.find(i => i.id === p.itemId)?.name : 'Pembelian dari Sourcing'}</div></div>
                   <div className="end"><span className="num">{rp(p.amount)}</span>
-                    {p.proof ? <button className="tag" style={{ background: '#E7F2EA', color: '#22603B', border: 0, cursor: 'pointer' }} onClick={() => view(p.proof!)}><i className="ph ph-check" />Ada</button>
+                    {p.proof ? <button className="tag" style={{ background: 'var(--c-E7F2EA)', color: 'var(--c-22603B)', border: 0, cursor: 'pointer' }} onClick={() => view(p.proof!)}><i className="ph ph-check" />Ada</button>
                       : <button className="btn btn-line btn-sm" disabled={pending} onClick={() => { outTarget.current = p.id; pickOut.current?.click(); }}><i className="ph ph-upload-simple" />Unggah bukti</button>}
                   </div>
                 </div>
@@ -273,7 +273,7 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
           </section>
 
           <section className="card">
-            <div className="card-h"><h2>Riwayat status</h2><span className="sub">terbaru di atas</span></div>
+            <div className="card-h"><h2>Riwayat status</h2></div>
             <ol className="timeline">
               {o.events.slice().reverse().map((e, i) => (
                 <li key={i}><span className="b" style={{ background: DOT[STATUS[e.status].tone] }} />

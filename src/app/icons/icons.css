@@ -21,6 +21,7 @@
 .ph.ph-coins:before{content:"\e78e"}
 .ph.ph-copy:before{content:"\e1ca"}
 .ph.ph-credit-card:before{content:"\e1d2"}
+.ph.ph-desktop:before{content:"\e560"}
 .ph.ph-file-csv:before{content:"\eb1c"}
 .ph.ph-file-image:before{content:"\ea24"}
 .ph.ph-file-pdf:before{content:"\e702"}
@@ -40,11 +41,14 @@
 .ph.ph-magic-wand:before{content:"\e6b6"}
 .ph.ph-magnifying-glass:before{content:"\e30c"}
 .ph.ph-microsoft-excel-logo:before{content:"\eb6c"}
+.ph.ph-moon:before{content:"\e330"}
 .ph.ph-note-pencil:before{content:"\e34c"}
 .ph.ph-package:before{content:"\e390"}
 .ph.ph-pencil-simple:before{content:"\e3b4"}
+.ph.ph-play:before{content:"\e3d0"}
 .ph.ph-plus:before{content:"\e3d4"}
 .ph.ph-prohibit:before{content:"\e3de"}
+.ph.ph-question:before{content:"\e3e8"}
 .ph.ph-receipt:before{content:"\e3ec"}
 .ph.ph-scales:before{content:"\e750"}
 .ph.ph-seal-check:before{content:"\e606"}
@@ -52,6 +56,7 @@
 .ph.ph-sidebar-simple:before{content:"\ec24"}
 .ph.ph-sign-out:before{content:"\e42a"}
 .ph.ph-storefront:before{content:"\e470"}
+.ph.ph-sun:before{content:"\e472"}
 .ph.ph-trash:before{content:"\e4a6"}
 .ph.ph-tray:before{content:"\e4aa"}
 .ph.ph-truck:before{content:"\e4b4"}
@@ -84,6 +89,7 @@
 .ph-fill.ph-coins:before{content:"\e78e"}
 .ph-fill.ph-copy:before{content:"\e1ca"}
 .ph-fill.ph-credit-card:before{content:"\e1d2"}
+.ph-fill.ph-desktop:before{content:"\e560"}
 .ph-fill.ph-file-csv:before{content:"\eb1c"}
 .ph-fill.ph-file-image:before{content:"\ea24"}
 .ph-fill.ph-file-pdf:before{content:"\e702"}
@@ -103,11 +109,14 @@
 .ph-fill.ph-magic-wand:before{content:"\e6b6"}
 .ph-fill.ph-magnifying-glass:before{content:"\e30c"}
 .ph-fill.ph-microsoft-excel-logo:before{content:"\eb6c"}
+.ph-fill.ph-moon:before{content:"\e330"}
 .ph-fill.ph-note-pencil:before{content:"\e34c"}
 .ph-fill.ph-package:before{content:"\e390"}
 .ph-fill.ph-pencil-simple:before{content:"\e3b4"}
+.ph-fill.ph-play:before{content:"\e3d0"}
 .ph-fill.ph-plus:before{content:"\e3d4"}
 .ph-fill.ph-prohibit:before{content:"\e3de"}
+.ph-fill.ph-question:before{content:"\e3e8"}
 .ph-fill.ph-receipt:before{content:"\e3ec"}
 .ph-fill.ph-scales:before{content:"\e750"}
 .ph-fill.ph-seal-check:before{content:"\e606"}
@@ -115,6 +124,7 @@
 .ph-fill.ph-sidebar-simple:before{content:"\ec24"}
 .ph-fill.ph-sign-out:before{content:"\e42a"}
 .ph-fill.ph-storefront:before{content:"\e470"}
+.ph-fill.ph-sun:before{content:"\e472"}
 .ph-fill.ph-trash:before{content:"\e4a6"}
 .ph-fill.ph-tray:before{content:"\e4aa"}
 .ph-fill.ph-truck:before{content:"\e4b4"}

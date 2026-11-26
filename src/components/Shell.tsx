@@ -1,11 +1,17 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { signOut } from '@/app/actions';
 import { UiProvider } from './ui';
 import { motionNow, preloadMotion, reducedMotion } from '@/lib/motion';
 import { useDocTitle, useNow, useStoredFlag } from './time';
+import { applyTheme, originOf, useTheme } from '@/lib/theme';
+import dynamic from 'next/dynamic';
+import { ONBOARD_EVENT, TOUR_EVENT, onboardKey } from '@/lib/onboard';
+
+// Fetched only when the welcome or a replay actually shows.
+const Tour = dynamic(() => import('./Tour'), { ssr: false });
 
 const NAV = [
   { href: '/', key: 'dashboard', icon: 'ph-house', label: 'Dashboard', tab: 'Beranda' },
@@ -14,10 +20,24 @@ const NAV = [
   { href: '/laporan', key: 'laporan', icon: 'ph-chart-line-up', label: 'Laporan Margin', tab: 'Margin' },
   { href: '/pajak', key: 'pajak', icon: 'ph-bank', label: 'Pembukuan Pajak', tab: 'Pajak' },
 ];
-const TITLES: Record<string, string> = { pengaturan: 'Pengaturan', dashboard: 'Dashboard', pesanan: 'Pesanan', kas: 'Buku Kas', laporan: 'Laporan Margin', pajak: 'Pembukuan Pajak' };
+const TITLES: Record<string, string> = { pengaturan: 'Pengaturan', panduan: 'Panduan', dashboard: 'Dashboard', pesanan: 'Pesanan', kas: 'Buku Kas', laporan: 'Laporan Margin', pajak: 'Pembukuan Pajak' };
+
+/** Marks <html> once the page has scrolled (topbar shadow) and scrolled far (back-to-top button). No React state, no re-render. */
+function useScrollMarks() {
+  useEffect(() => {
+    const el = document.documentElement;
+    let raf = 0;
+    const mark = () => { raf = 0; const y = scrollY; el.toggleAttribute('data-scrolled', y > 8); el.toggleAttribute('data-far', y > innerHeight * 1.2); };
+    const on = () => { raf ||= requestAnimationFrame(mark); };
+    mark();
+    addEventListener('scroll', on, { passive: true });
+    return () => { removeEventListener('scroll', on); cancelAnimationFrame(raf); };
+  }, []);
+}
 
 export default function Shell({ children, email, waiting, demo }: { children: ReactNode; email: string; waiting: number; demo: boolean }) {
   const path = usePathname();
+  useScrollMarks();
   const router = useRouter();
   const section = path === '/' ? 'dashboard' : path.split('/')[1];
   const [collapsed, setCollapsed] = useStoredFlag('lantak.side', 'collapsed');
@@ -53,7 +73,7 @@ export default function Shell({ children, email, waiting, demo }: { children: Re
     m.Flip.from(state as Parameters<typeof m.Flip.from>[0], { duration: .45, ease: 'power3.inOut', nested: true, onComplete: () => document.documentElement.classList.remove('flip-shift') });
   }, [collapsed]);
   // Tab bar: the pill moves on tap, before the next page has loaded, then follows the route.
-  const routeIndex = Math.max(0, NAV.findIndex(n => n.key === section));
+  const routeIndex = NAV.findIndex(n => n.key === section); // -1 on pages outside the tab bar (Pengaturan)
   const [tapped, setTapped] = useState<number | null>(null);
   const [seenPath, setSeenPath] = useState(path);
   if (seenPath !== path) { setSeenPath(path); setTapped(null); }
@@ -88,7 +108,7 @@ export default function Shell({ children, email, waiting, demo }: { children: Re
       <div className={`app ${collapsed ? 'collapsed' : ''} ${open ? 'open' : ''}`}>
         <aside className="side" aria-label="Menu admin">
           <div className="side-tile brand">
-            <div className="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3.5 17 7 8.5h10l3.5 8.5h-17Z" fill="#FFFFFF" /><path d="M7 8.5 8.6 6h6.8L17 8.5" stroke="#FFFFFF" strokeWidth="1.6" strokeLinejoin="round" opacity=".55" /></svg></div>
+            <div className="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3.5 17 7 8.5h10l3.5 8.5h-17Z" style={{ fill: "var(--c-FFFFFF)" }} /><path d="M7 8.5 8.6 6h6.8L17 8.5" style={{ stroke: "var(--c-FFFFFF)" }} strokeWidth="1.6" strokeLinejoin="round" opacity=".55" /></svg></div>
             <div className="lbl"><div className="brand-name">Lantak</div><div className="brand-sub">Jasa titip logam mulia</div></div>
             <button className="collapse" onClick={toggle} aria-label={collapsed ? 'Lebarkan menu' : 'Ciutkan menu'} title={collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}><i className={`ph ${collapsed ? 'ph-sidebar' : 'ph-sidebar-simple'}`} /></button>
           </div>
@@ -111,6 +131,7 @@ export default function Shell({ children, email, waiting, demo }: { children: Re
           <div className="side-tile side-foot">
             <div className="who"><div className="avatar">{email.slice(0, 2).toUpperCase()}</div><div className="lbl" style={{ minWidth: 0 }}><div className="who-mail">{email}</div><div className="who-role">Admin</div></div></div>
             <Link className={`side-set ${section === 'pengaturan' ? 'active' : ''}`} href="/pengaturan" title="Pengaturan" aria-current={section === 'pengaturan' ? 'page' : undefined}><i className="ph ph-gear-six" /><span className="lbl">Pengaturan</span></Link>
+            <ThemeToggle />
             <form action={signOut}><button className="logout" title="Keluar"><i className="ph ph-sign-out" /><span className="lbl">Keluar</span></button></form>
           </div>
         </aside>
@@ -127,10 +148,13 @@ export default function Shell({ children, email, waiting, demo }: { children: Re
               <input ref={q} type="search" placeholder="Cari pesanan, nama, No HP" autoComplete="off" aria-label="Cari pesanan" />
               <kbd>/</kbd>
             </form>
+            <Link className={`help-btn ${section === 'panduan' ? 'on' : ''}`} href="/panduan" aria-label="Panduan" title="Panduan: aturan, istilah, tips"><i className="ph ph-question" /><span>Panduan</span></Link>
             {demo && <span className="sample" title="Supabase belum terhubung: semua angka adalah data contoh."><i className="ph ph-flask" />Data contoh</span>}
           </header>
           <main className="page view-enter" key={path}>{children}</main>
-          <nav className="tabbar" aria-label="Navigasi utama" style={{ '--i': tabIndex } as React.CSSProperties}>
+          <OnboardGate email={email} />
+          <button className="to-top" aria-label="Kembali ke atas" onClick={() => scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })}><i className="ph ph-caret-right" aria-hidden="true" /></button>
+          <nav className={`tabbar ${tabIndex < 0 ? 'none' : ''}`} aria-label="Navigasi utama" style={{ '--i': Math.max(0, tabIndex) } as React.CSSProperties}>
             <span className="tab-pill" aria-hidden="true" />
             {NAV.map((n, i) => (
               <Link key={n.key} href={n.href} className={i === tabIndex ? 'active' : ''} aria-current={section === n.key ? 'page' : undefined} onClick={() => setTapped(i)}>
@@ -143,4 +167,28 @@ export default function Shell({ children, email, waiting, demo }: { children: Re
       </div>
     </UiProvider>
   );
+}
+
+/** Sidebar quick switch between light and dark (Pengaturan also offers "ikuti sistem"). */
+function ThemeToggle() {
+  const [, theme] = useTheme();
+  const dark = theme === 'dark';
+  return (
+    <button className="side-set theme-t" onClick={e => applyTheme(dark ? 'light' : 'dark', originOf(e))} title={dark ? 'Mode terang' : 'Mode gelap'} aria-label={dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'}>
+      <i key={theme} className={`ph ${dark ? 'ph-sun' : 'ph-moon'} theme-ic`} /><span className="lbl">{dark ? 'Mode terang' : 'Mode gelap'}</span>
+    </button>
+  );
+}
+
+/** Shows the welcome once per admin per device, and the tour again whenever Panduan asks for it. */
+function OnboardGate({ email }: { email: string }) {
+  const key = onboardKey(email);
+  const seen = useSyncExternalStore(
+    cb => { addEventListener(ONBOARD_EVENT, cb); addEventListener('storage', cb); return () => { removeEventListener(ONBOARD_EVENT, cb); removeEventListener('storage', cb); }; },
+    () => !!localStorage.getItem(key), () => true);
+  const [replay, setReplay] = useState(false);
+  useEffect(() => { const on = () => setReplay(true); addEventListener(TOUR_EVENT, on); return () => removeEventListener(TOUR_EVENT, on); }, []);
+  const done = useCallback(() => { localStorage.setItem(key, '1'); setReplay(false); dispatchEvent(new Event(ONBOARD_EVENT)); }, [key]);
+  if (seen && !replay) return null;
+  return <Tour welcome={!seen} onDone={done} />;
 }

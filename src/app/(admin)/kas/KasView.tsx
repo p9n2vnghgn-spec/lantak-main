@@ -1,4 +1,5 @@
 'use client';
+import Info from '@/components/Info';
 import Link from 'next/link';
 import CountUp, { rpCount } from '@/components/CountUp';
 import { useRouter } from 'next/navigation';
@@ -11,10 +12,10 @@ import { CalHead, downloadCsv } from '@/components/cal';
 import { addManualCash } from '@/app/actions';
 
 const SRC: Record<CashSource, { icon: string; bg: string; fg: string }> = {
-  'Pembayaran Pesanan': { icon: 'ph-receipt', bg: '#F1EFEA', fg: '#161616' },
-  'Pembelian Supplier': { icon: 'ph-storefront', bg: '#E8E5DF', fg: '#3F3C37' },
-  'Ongkir': { icon: 'ph-truck', bg: '#EFEDE8', fg: '#3F3C37' },
-  'Manual': { icon: 'ph-pencil-simple', bg: '#E8E5DF', fg: '#3F3C37' },
+  'Pembayaran Pesanan': { icon: 'ph-receipt', bg: 'var(--c-F1EFEA)', fg: 'var(--c-161616)' },
+  'Pembelian Supplier': { icon: 'ph-storefront', bg: 'var(--c-E8E5DF)', fg: 'var(--c-3F3C37)' },
+  'Ongkir': { icon: 'ph-truck', bg: 'var(--c-EFEDE8)', fg: 'var(--c-3F3C37)' },
+  'Manual': { icon: 'ph-pencil-simple', bg: 'var(--c-E8E5DF)', fg: 'var(--c-3F3C37)' },
 };
 type Preset = 'semua' | 'hari' | '7' | '30' | 'bulan' | 'custom';
 type Row = CashEntry & { balance: number };
@@ -33,7 +34,8 @@ export default function KasView({ cash, admin }: { cash: CashEntry[]; admin: str
   const [preset, setPreset] = useState<Preset>('semua');
   const [from, setFrom] = useState(''), [to, setTo] = useState('');
   const [source, setSource] = useState<'SEMUA' | CashSource>('SEMUA');
-  const [limit, setLimit] = useState(100);
+  const [days, setDays] = useState(7);
+  const [freshBefore, setFreshBefore] = useState(-Infinity); // entries older than this were just revealed
   const [form, setForm] = useState(false);
   const [draft, setDraft] = useState({ type: 'OUT' as 'IN' | 'OUT', amount: 0, desc: '', date: '' });
   const [err, setErr] = useState<{ amount?: boolean; desc?: boolean; date?: boolean }>({});
@@ -53,11 +55,15 @@ export default function KasView({ cash, admin }: { cash: CashEntry[]; admin: str
   const monthName = new Date(now).toLocaleDateString('id-ID', { month: 'long' });
   const byDay = new Map<number, { in: number; out: number }>();
   rows.forEach(c => { const k = startOfDay(c.at); const v = byDay.get(k) || { in: 0, out: 0 }; v[c.type === 'IN' ? 'in' : 'out'] += c.amount; byDay.set(k, v); });
-  const shown = rows.slice(0, limit);
+  // Show whole days, newest first: 7 days, then 7 more per click. Totals and CSV still use every row.
+  const dayList = [...new Set(rows.map(c => startOfDay(c.at)))];
+  const cutoff = dayList[Math.min(days, dayList.length) - 1] ?? 0;
+  const shown = rows.filter(c => c.at >= cutoff);
+  const firstFresh = shown.findIndex(c => c.at < freshBefore);
 
-  const pickPreset = (p: Preset) => { setPreset(p); setFrom(''); setTo(''); setLimit(100); };
-  const setRange = (f: string, t: string) => { if (f && t && f > t) [f, t] = [t, f]; setFrom(f); setTo(t); setPreset(f || t ? 'custom' : 'semua'); setLimit(100); };
-  const openForm = () => { setForm(!form); setDraft({ type: 'OUT', amount: 0, desc: '', date: todayISO() }); setErr({}); };
+  const pickPreset = (p: Preset) => { setPreset(p); setFrom(''); setTo(''); setDays(7); setFreshBefore(-Infinity); };
+  const setRange = (f: string, t: string) => { if (f && t && f > t) [f, t] = [t, f]; setFrom(f); setTo(t); setPreset(f || t ? 'custom' : 'semua'); setDays(7); setFreshBefore(-Infinity); };
+  const openForm = (desc = '') => { setForm(desc ? true : !form); setDraft({ type: 'OUT', amount: 0, desc, date: todayISO() }); setErr({}); };
   const save = () => {
     const e = { amount: !(draft.amount > 0), desc: !draft.desc.trim(), date: !draft.date };
     setErr(e);
@@ -81,22 +87,23 @@ export default function KasView({ cash, admin }: { cash: CashEntry[]; admin: str
   return (
     <>
       <div className="head">
-        <div><h1>Buku Kas</h1><p>Aliran uang nyata. Sebagian besar entri tercatat otomatis dari pembayaran pesanan, pembelian supplier, dan ongkir.</p></div>
+        <div><h1>Buku Kas</h1></div>
         <div className="actions">
           <button className="btn btn-line" onClick={exportCsv}><i className="ph ph-file-csv" />Ekspor CSV</button>
-          <button className="btn btn-primary" aria-expanded={form} onClick={openForm}><i className={`ph ph-${form ? 'x' : 'plus'}`} />{form ? 'Tutup formulir' : 'Entri manual'}</button>
+          <button className="btn btn-line" onClick={() => openForm('Refund ')}><i className="ph ph-arrow-counter-clockwise" />Catat refund</button>
+          <button className="btn btn-primary" aria-expanded={form} onClick={() => openForm()}><i className={`ph ph-${form ? 'x' : 'plus'}`} />{form ? 'Tutup formulir' : 'Entri manual'}</button>
         </div>
       </div>
 
       <div className="strip kas-strip">
         <div><span className="k"><i className="ph ph-wallet" style={{ color: 'var(--accent)' }} />Saldo saat ini</span><span className={`v num ${saldo < 0 ? 'neg' : ''}`}><span className={`hl ${saldo < 0 ? 'red' : ''}`}><CountUp value={saldo} format={rpCount} /></span></span></div>
-        <div><span className="k"><i className="ph ph-arrow-down-left" style={{ color: '#161616' }} />Total masuk {monthName}</span><span className="v num"><CountUp value={inM} format={rpCount} /></span></div>
-        <div><span className="k"><i className="ph ph-arrow-up-right" style={{ color: 'var(--ink-3)' }} />Total keluar {monthName}</span><span className="v num"><CountUp value={outM} format={rpCount} /></span></div>
+        <div><span className="k"><i className="ph ph-arrow-down-left" style={{ color: 'var(--c-161616)' }} />Total masuk {monthName}</span><span className="v num in-t">+<CountUp value={inM} format={rpCount} /></span></div>
+        <div><span className="k"><i className="ph ph-arrow-up-right" style={{ color: 'var(--ink-3)' }} />Total keluar {monthName}</span><span className="v num out-t">−<CountUp value={outM} format={rpCount} /></span></div>
       </div>
 
       {form && (
         <section className="card kform">
-          <div className="card-h"><h2>Entri manual</h2><span className="sub">Sumber tercatat &quot;Manual&quot; atas nama {admin}</span></div>
+          <div className="card-h"><h2>Entri manual</h2><span className="sub">atas nama {admin}</span></div>
           <div className="grid">
             <div className="field"><span>Jenis</span><div className="seg" role="group" aria-label="Jenis entri">
               <button className={draft.type === 'IN' ? 'on in' : ''} onClick={() => setDraft({ ...draft, type: 'IN' })}>Masuk</button>
@@ -106,7 +113,7 @@ export default function KasView({ cash, admin }: { cash: CashEntry[]; admin: str
             <label className={`field wide ${err.desc ? 'err' : ''}`}><span>Deskripsi</span><input maxLength={160} placeholder="mis. Refund pesanan ke pelanggan" value={draft.desc} onChange={e => setDraft({ ...draft, desc: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') save(); }} /></label>
           </div>
           <div className="kform-foot">
-            <span className="hint"><i className="ph ph-lock-simple" />Entri tidak bisa diubah atau dihapus setelah disimpan.</span>
+            <span className="hint"><i className="ph ph-lock-simple" />Tidak bisa diubah setelah disimpan</span>
             <span style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}><button className="btn btn-ghost btn-sm" onClick={() => setForm(false)}>Batal</button><button className="btn btn-primary btn-sm" disabled={pending} onClick={save}><i className="ph ph-floppy-disk" />{pending ? 'Menyimpan…' : 'Simpan entri'}</button></span>
           </div>
         </section>
@@ -120,40 +127,40 @@ export default function KasView({ cash, admin }: { cash: CashEntry[]; admin: str
           <input type="date" aria-label="Dari tanggal" value={from} max={isoDate(now)} onChange={e => setRange(e.target.value, to)} /><span>sampai</span>
           <input type="date" aria-label="Sampai tanggal" value={to} max={isoDate(now)} onChange={e => setRange(from, e.target.value)} />
         </div>
-        <select className="sel" aria-label="Sumber dana" value={source} onChange={e => { setSource(e.target.value as CashSource); setLimit(100); }}>
+        <select className="sel" aria-label="Sumber dana" value={source} onChange={e => { setSource(e.target.value as CashSource); setDays(7); setFreshBefore(-Infinity); }}>
           <option value="SEMUA">Semua sumber</option>
           {(Object.keys(SRC) as CashSource[]).map(s => <option key={s}>{s}</option>)}
         </select>
-        <div className="ksum"><span><b>{rows.length.toLocaleString('id-ID')}</b> entri</span><span>Masuk <b>{rp(fIn)}</b></span><span>Keluar <b>{rp(fOut)}</b></span></div>
+        <div className="ksum"><span><b>{rows.length.toLocaleString('id-ID')}</b> entri</span><span>Masuk <b className="in-t">+{rp(fIn)}</b></span><span>Keluar <b className="out-t">−{rp(fOut)}</b></span></div>
       </div>
 
       <div className="table-wrap">
         <table className="ledger">
-          <thead><tr><th>Tanggal dan waktu</th><th>Sumber dana</th><th>Deskripsi</th><th className="r">Masuk</th><th className="r">Keluar</th><th className="r">Saldo berjalan</th></tr></thead>
+          <thead><tr><th>Tanggal dan waktu</th><th>Sumber dana</th><th>Deskripsi</th><th className="r">Masuk</th><th className="r">Keluar</th><th className="r">Saldo berjalan<Info>Dihitung dari semua entri, tidak ikut filter. Entri tidak bisa diubah atau dihapus: koreksi dan refund dicatat sebagai entri baru.</Info></th></tr></thead>
           <tbody>
             {shown.length === 0 && <tr><td colSpan={6}><div className="empty"><i className="ph ph-tray" />Tidak ada entri pada rentang dan sumber ini.</div></td></tr>}
             {shown.map((c, i) => {
+              const fresh = c.at < freshBefore, fi = fresh ? { '--i': Math.min(i - firstFresh, 14) } as React.CSSProperties : undefined;
               const day = startOfDay(c.at), head = i === 0 || day !== startOfDay(shown[i - 1].at); const s = byDay.get(day)!, st = SRC[c.source];
               return (
                 <Fragment key={c.id}>
-                  {head && <tr className="day-h"><td colSpan={6}><CalHead t={day} now={now} /><span className="dsum">{s.in ? `+${rp(s.in)}` : ''}{s.in && s.out ? ' · ' : ''}{s.out ? `−${rp(s.out)}` : ''}</span></td></tr>}
-                  <tr>
+                  {head && <tr className={`day-h ${fresh ? 'fresh' : ''}`} style={fi}><td colSpan={6}><CalHead t={day} now={now} /><span className="dsum">{s.in ? <span className="in-t">+{rp(s.in)}</span> : ''}{s.in && s.out ? ' · ' : ''}{s.out ? <span className="out-t">−{rp(s.out)}</span> : ''}</span></td></tr>}
+                  <tr className={fresh ? 'fresh' : ''} style={fi}>
                     <td className="c-time when small num">{hm(c.at)}</td>
                     <td className="c-src"><span className="src-tag" style={{ background: st.bg, color: st.fg }}><i className={`ph ${st.icon}`} />{c.source}</span></td>
                     <td className="c-desc"><div className="ds"><Desc c={c} /></div>{c.source === 'Manual' && <div className="by">{c.by}</div>}</td>
                     {c.type === 'IN'
                       ? <><td className="c-in r num in-v">+{rp(c.amount)}</td><td className="r empty-amt"><span className="dash">—</span></td></>
                       : <><td className="r empty-amt"><span className="dash">—</span></td><td className="c-out r num out-v">−{rp(c.amount)}</td></>}
-                    <td className="c-bal r num bal">{rp(c.balance)}</td>
+                    <td className={`c-bal r num bal ${c.balance < 0 ? 'loss' : ''}`}>{c.balance < 0 ? '−' + rp(-c.balance) : rp(c.balance)}</td>
                   </tr>
                 </Fragment>
               );
             })}
           </tbody>
         </table>
-        {rows.length > limit && <div className="more-row"><button className="btn btn-line btn-sm" onClick={() => setLimit(limit + 200)}>Tampilkan {Math.min(200, rows.length - limit)} entri berikutnya<span className="muted small">({limit} dari {rows.length.toLocaleString('id-ID')})</span></button></div>}
+        {dayList.length > days && <button className="more-big" onClick={() => { setFreshBefore(cutoff); setDays(days + 7); }}><i className="ph ph-caret-right rot" aria-hidden="true" />Tampilkan {Math.min(7, dayList.length - days)} hari sebelumnya<span className="muted">{days} dari {dayList.length} hari</span></button>}
       </div>
-      <div className="foot-note"><i className="ph ph-info" />Menampilkan hingga 5.000 entri. Entri tidak bisa diubah atau dihapus; refund dan koreksi dicatat sebagai entri manual. Saldo berjalan dihitung dari seluruh entri, bukan hasil filter.</div>
     </>
   );
 }

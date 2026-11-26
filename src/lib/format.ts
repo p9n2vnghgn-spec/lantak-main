@@ -46,3 +46,10 @@ export function ago(t: number) {
   return Math.round(h / 24) + ' hari';
 }
 export const parseNum = (s: string) => parseInt(String(s).replace(/[^\d]/g, ''), 10) || 0;
+
+/** Signed short Rupiah for money that can go either way: "+Rp1,2 jt", "−Rp300 rb". */
+export const rpSigned = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + rpShort(Math.abs(n));
+/** Profit/loss tone: green when the money is healthy, red when it is a loss, none at zero. */
+export const tone = (n: number) => (n > 0 ? 'gain' : n < 0 ? 'loss' : '');
+/** Full Rupiah with a real minus sign: "−Rp1.250.000". */
+export const rpMinus = (n: number) => (n < 0 ? '−' : '') + rp(Math.abs(n));

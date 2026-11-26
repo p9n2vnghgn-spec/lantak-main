@@ -1,4 +1,5 @@
 'use client';
+import { applyTheme, originOf, useTheme, type ThemeChoice } from '@/lib/theme';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import type { Shop } from '@/lib/domain';
@@ -25,18 +26,14 @@ export default function SettingsForm({ shop, demo }: { shop: Shop; demo: boolean
 
   return (
     <>
-      <div className="head"><div><h1>Pengaturan</h1><p>Identitas toko di kop invoice dan aturan operasional. Setiap perubahan tercatat di audit.</p></div>
-        <div className="actions">
-          {dirty && <button className="btn btn-ghost" disabled={pending} onClick={() => { setV({ ...shop }); setErr(''); }}>Batal</button>}
-          <button className="btn btn-primary" disabled={pending || !dirty} onClick={save}><i className="ph ph-floppy-disk" />{pending ? 'Menyimpan…' : 'Simpan'}</button>
-        </div></div>
-      {demo && <div className="notice" role="note"><i className="ph ph-flask" /><div>Mode demo: pengaturan tidak akan tersimpan.</div></div>}
+      <div className="head"><div><h1>Pengaturan</h1></div>
+</div>
       {err && <p className="nf-err" role="alert" style={{ marginBottom: 14 }}>{err}</p>}
 
       <div className="grid-d">
         <div className="col">
           <section className="card">
-            <div className="card-h"><h2>Kop invoice</h2><span className="sub">tampil di invoice pelanggan dan pajak</span></div>
+            <div className="card-h"><h2>Kop invoice</h2></div>
             <div className="card-b nf">
               <label className="field"><span>Nama merek</span><input value={v.brand} onChange={e => set('brand', e.target.value)} /></label>
               <label className="field"><span>WhatsApp admin</span><input inputMode="tel" value={v.whatsapp} placeholder="62812…" onChange={e => set('whatsapp', e.target.value)} />
@@ -60,6 +57,10 @@ export default function SettingsForm({ shop, demo }: { shop: Shop; demo: boolean
             </div>
           </section>
           <section className="card">
+            <div className="card-h"><h2>Tampilan</h2></div>
+            <div className="card-b"><ThemePick /></div>
+          </section>
+          <section className="card">
             <div className="card-h"><h2>Pratinjau kop</h2></div>
             <div className="card-b kop-prev">
               <b>{v.brand || 'Lantak'}</b><span>Jasa titip logam mulia</span>
@@ -69,6 +70,23 @@ export default function SettingsForm({ shop, demo }: { shop: Shop; demo: boolean
           </section>
         </div>
       </div>
+      {dirty && (
+        <div className="save-bar" role="region" aria-label="Perubahan belum disimpan">
+          <span><i className="ph ph-info" />Ada perubahan yang belum disimpan</span>
+          <button className="btn btn-line" disabled={pending} onClick={() => { setV({ ...shop }); setErr(''); }}>Batal</button>
+          <button className="btn btn-primary" disabled={pending} onClick={save}><i className="ph ph-floppy-disk" />{pending ? 'Menyimpan…' : 'Simpan'}{demo && <span className="demo-tag" title="Mode demo: tidak benar-benar disimpan">Demo</span>}</button>
+        </div>
+      )}
     </>
+  );
+}
+
+function ThemePick() {
+  const [choice] = useTheme();
+  const opts: [ThemeChoice, string, string][] = [['system', 'Ikuti sistem', 'ph-desktop'], ['light', 'Terang', 'ph-sun'], ['dark', 'Gelap', 'ph-moon']];
+  return (
+    <div className="seg theme-seg" role="radiogroup" aria-label="Tema">
+      {opts.map(([k, l, ic]) => <button key={k} role="radio" aria-checked={choice === k} className={choice === k ? 'on' : ''} onClick={e => applyTheme(k, originOf(e))}><i className={`ph ${ic}`} />{l}</button>)}
+    </div>
   );
 }

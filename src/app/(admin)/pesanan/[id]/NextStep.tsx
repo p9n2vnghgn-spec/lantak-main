@@ -20,7 +20,7 @@ export default function NextStep({ order: o, pending: busy, held, onStep, onFini
 
   if (o.status === 'DIBAYAR' && o.source === 'wa') return (
     <section className="card ns">{head('Langkah berikutnya: selesai', 'pesanan WA')}
-      <div className="card-b ns-b"><p>Pesanan WhatsApp selesai setelah dibayar.</p>
+      <div className="card-b ns-b"><p>Pesanan WA selesai setelah dibayar</p>
         <button className="btn btn-primary" disabled={pending} onClick={onFinish}><i className="ph ph-seal-check" />Tandai selesai</button></div>
     </section>);
 
