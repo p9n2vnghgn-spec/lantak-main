@@ -12,6 +12,7 @@
 .ph.ph-book-open:before{content:"\e0e6"}
 .ph.ph-buildings:before{content:"\e102"}
 .ph.ph-calculator:before{content:"\e538"}
+.ph.ph-caret-left:before{content:"\e138"}
 .ph.ph-caret-right:before{content:"\e13a"}
 .ph.ph-chart-line:before{content:"\e154"}
 .ph.ph-chart-line-up:before{content:"\e156"}
@@ -44,6 +45,7 @@
 .ph.ph-moon:before{content:"\e330"}
 .ph.ph-note-pencil:before{content:"\e34c"}
 .ph.ph-package:before{content:"\e390"}
+.ph.ph-palette:before{content:"\e6c8"}
 .ph.ph-pencil-simple:before{content:"\e3b4"}
 .ph.ph-play:before{content:"\e3d0"}
 .ph.ph-plus:before{content:"\e3d4"}
@@ -80,6 +82,7 @@
 .ph-fill.ph-book-open:before{content:"\e0e6"}
 .ph-fill.ph-buildings:before{content:"\e102"}
 .ph-fill.ph-calculator:before{content:"\e538"}
+.ph-fill.ph-caret-left:before{content:"\e138"}
 .ph-fill.ph-caret-right:before{content:"\e13a"}
 .ph-fill.ph-chart-line:before{content:"\e154"}
 .ph-fill.ph-chart-line-up:before{content:"\e156"}
@@ -112,6 +115,7 @@
 .ph-fill.ph-moon:before{content:"\e330"}
 .ph-fill.ph-note-pencil:before{content:"\e34c"}
 .ph-fill.ph-package:before{content:"\e390"}
+.ph-fill.ph-palette:before{content:"\e6c8"}
 .ph-fill.ph-pencil-simple:before{content:"\e3b4"}
 .ph-fill.ph-play:before{content:"\e3d0"}
 .ph-fill.ph-plus:before{content:"\e3d4"}

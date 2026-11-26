@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { GUIDE_EVENT } from '@/lib/onboard';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 // Loaded only when the welcome or a replay is needed (next/dynamic in Shell), so returning admins never
@@ -10,7 +10,7 @@ const STEPS: Step[] = [
   { sel: ['.gsearch'], title: 'Cari apa saja', body: 'Kode pesanan, nama, atau No HP. Dari halaman mana pun, tekan / untuk langsung mengetik.' },
   { sel: ['.attn', '.dash .hero'], title: 'Mulai hari dari sini', body: 'Perlu perhatian berisi pesanan yang menunggu bayar dan sourcing yang lewat tenggat. Kosong berarti aman.' },
   { sel: ['.side .nav a[href="/pesanan"]', '.tabbar a[href="/pesanan"]'], title: 'Pesanan', body: 'Buat pesanan dengan menempel teks WhatsApp. Langkah berikutnya (bayar, sourcing, kirim) muncul sendiri di halaman pesanan.' },
-  { sel: ['.help-btn'], title: 'Lupa sesuatu?', body: 'Semua aturan, istilah, arti warna, dan tips ada di Panduan. Tur ini juga bisa diulang dari sana.' },
+  { sel: ['.help-btn'], title: 'Lupa sesuatu?', body: 'Semua aturan, istilah, arti warna, dan tips ada di Panduan (atau tekan ?). Tur ini juga bisa diulang dari sana.' },
 ];
 
 function find(sel: string[]) {
@@ -65,7 +65,7 @@ export default function Tour({ welcome, onDone }: { welcome: boolean; onDone: ()
         <p>Semua pesanan, kas, margin, dan pajak jasa titip ada di sini. Mau lihat tur singkat dulu? Kurang dari satu menit.</p>
         <div className="welcome-act">
           <button className="btn btn-primary" onClick={start} autoFocus><i className="ph ph-play" />Mulai tur</button>
-          <Link className="btn btn-line" href="/panduan" onClick={onDone}><i className="ph ph-book-open" />Baca panduan</Link>
+          <button className="btn btn-line" onClick={() => { onDone(); dispatchEvent(new Event(GUIDE_EVENT)); }}><i className="ph ph-book-open" />Baca panduan</button>
         </div>
         <button className="welcome-skip" onClick={onDone}>Lewati, saya sudah paham</button>
       </div>

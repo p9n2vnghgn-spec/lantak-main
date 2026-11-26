@@ -3,3 +3,4 @@
 export const TOUR_EVENT = 'lantak:tour';
 export const ONBOARD_EVENT = 'lantak:onboard';
 export const onboardKey = (email: string) => `lantak.onboarded:${email.toLowerCase()}`;
+export const GUIDE_EVENT = 'lantak:guide';

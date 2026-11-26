@@ -8,10 +8,11 @@ import { motionNow, preloadMotion, reducedMotion } from '@/lib/motion';
 import { useDocTitle, useNow, useStoredFlag } from './time';
 import { applyTheme, originOf, useTheme } from '@/lib/theme';
 import dynamic from 'next/dynamic';
-import { ONBOARD_EVENT, TOUR_EVENT, onboardKey } from '@/lib/onboard';
+import { GUIDE_EVENT, ONBOARD_EVENT, TOUR_EVENT, onboardKey } from '@/lib/onboard';
 
 // Fetched only when the welcome or a replay actually shows.
 const Tour = dynamic(() => import('./Tour'), { ssr: false });
+const Guide = dynamic(() => import('./Guide'), { ssr: false });
 
 const NAV = [
   { href: '/', key: 'dashboard', icon: 'ph-house', label: 'Dashboard', tab: 'Beranda' },
@@ -20,7 +21,7 @@ const NAV = [
   { href: '/laporan', key: 'laporan', icon: 'ph-chart-line-up', label: 'Laporan Margin', tab: 'Margin' },
   { href: '/pajak', key: 'pajak', icon: 'ph-bank', label: 'Pembukuan Pajak', tab: 'Pajak' },
 ];
-const TITLES: Record<string, string> = { pengaturan: 'Pengaturan', panduan: 'Panduan', dashboard: 'Dashboard', pesanan: 'Pesanan', kas: 'Buku Kas', laporan: 'Laporan Margin', pajak: 'Pembukuan Pajak' };
+const TITLES: Record<string, string> = { pengaturan: 'Pengaturan', dashboard: 'Dashboard', pesanan: 'Pesanan', kas: 'Buku Kas', laporan: 'Laporan Margin', pajak: 'Pembukuan Pajak' };
 
 /** Marks <html> once the page has scrolled (topbar shadow) and scrolled far (back-to-top button). No React state, no re-render. */
 function useScrollMarks() {
@@ -40,6 +41,8 @@ export default function Shell({ children, email, waiting, demo }: { children: Re
   useScrollMarks();
   const router = useRouter();
   const section = path === '/' ? 'dashboard' : path.split('/')[1];
+  const [guide, setGuide] = useState(false);
+  useEffect(() => { const on = () => setGuide(true); addEventListener(GUIDE_EVENT, on); return () => removeEventListener(GUIDE_EVENT, on); }, []);
   const [collapsed, setCollapsed] = useStoredFlag('lantak.side', 'collapsed');
   // The mobile drawer belongs to the page it was opened on; navigating closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -51,6 +54,7 @@ export default function Shell({ children, email, waiting, demo }: { children: Re
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === '?' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement as HTMLElement)?.tagName)) { e.preventDefault(); setGuide(true); }
       if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement as HTMLElement)?.tagName)) { e.preventDefault(); q.current?.focus(); q.current?.select(); }
     };
     addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey);
@@ -148,11 +152,12 @@ export default function Shell({ children, email, waiting, demo }: { children: Re
               <input ref={q} type="search" placeholder="Cari pesanan, nama, No HP" autoComplete="off" aria-label="Cari pesanan" />
               <kbd>/</kbd>
             </form>
-            <Link className={`help-btn ${section === 'panduan' ? 'on' : ''}`} href="/panduan" aria-label="Panduan" title="Panduan: aturan, istilah, tips"><i className="ph ph-question" /><span>Panduan</span></Link>
+            <button className={`help-btn ${guide ? 'on' : ''}`} onClick={() => setGuide(true)} onMouseEnter={() => import('./Guide')} aria-label="Panduan" aria-haspopup="dialog" title="Panduan (tekan ?)"><i className="ph ph-question" /><span>Panduan</span></button>
             {demo && <span className="sample" title="Supabase belum terhubung: semua angka adalah data contoh."><i className="ph ph-flask" />Data contoh</span>}
           </header>
           <main className="page view-enter" key={path}>{children}</main>
           <OnboardGate email={email} />
+          {guide && <Guide onClose={() => setGuide(false)} />}
           <button className="to-top" aria-label="Kembali ke atas" onClick={() => scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })}><i className="ph ph-caret-right" aria-hidden="true" /></button>
           <nav className={`tabbar ${tabIndex < 0 ? 'none' : ''}`} aria-label="Navigasi utama" style={{ '--i': Math.max(0, tabIndex) } as React.CSSProperties}>
             <span className="tab-pill" aria-hidden="true" />
