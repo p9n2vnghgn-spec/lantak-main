@@ -335,7 +335,7 @@ Soft rectangles throughout. Tiles 14px, dialogs 16px, panels and drop zones 12px
 The last 14 days as a two-week, seven-column grid of Sheet Tint cells (10px radius, 6px gap). Each cell carries the day as a Calendar Numeral, the weekday, the in and out figures, and two 3px bars whose lengths equal the values against the 14-day maximum (in in ink, out in Out Bar). Today is a black cell with white numerals; Sunday numerals are red. Hover lifts the cell.
 
 ### Calendar-Sheet Day Header
-On Buku Kas, Laporan Margin and the activity feed, each day opens with a 44px numeral block (condensed Plex Sans 700, 30px) beside the weekday and month. The block is white on the paper band, Sunday numerals red, today's block black. Ledger day rows sit on Paper Gray; the activity feed uses a lighter capitalised day label.
+On Buku Kas, Laporan Laba and the activity feed, each day opens with a 44px numeral block (condensed Plex Sans 700, 30px) beside the weekday and month. The block is white on the paper band, Sunday numerals red, today's block black. Ledger day rows sit on Paper Gray; the activity feed uses a lighter capitalised day label.
 
 ## Do's and Don'ts
 

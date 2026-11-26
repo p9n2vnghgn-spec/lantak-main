@@ -476,7 +476,7 @@ a.kpi:hover,button.kpi:hover{border-color:var(--c-D6D2C9);transform:translateY(-
   .rep tfoot td:nth-child(4){grid-area:g}
   .rep tfoot td:nth-child(2)::before{content:"Jual";font-weight:400;color:var(--ink-3)}
   .rep tfoot td:nth-child(3)::before{content:"Modal";font-weight:400;color:var(--ink-3)}
-  .rep tfoot td:nth-child(4)::before{content:"Margin";font-weight:400;color:var(--ink-3)}
+  .rep tfoot td:nth-child(4)::before{content:"Laba";font-weight:400;color:var(--ink-3)}
   .rep tfoot{background:var(--surface-2);border-radius:0 0 var(--radius) var(--radius)}
 }
 @media (max-width:880px){

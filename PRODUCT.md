@@ -46,7 +46,7 @@ The product is built around that distinction. It keeps the customer-facing price
 - **Payments:** customers pay by bank transfer, and the admin keeps the proof of incoming transfer (bukti TF masuk). Suppliers are paid by transfer, with proof of outgoing transfer (bukti TF keluar).
 - **Shipping:** two legs. Leg 1 is supplier to office (with a physical check), Leg 2 is office to customer (proof photo required). Couriers and tracking numbers are entered manually.
 - **Tax:** PPh Final UMKM 0,5% under PP 23/2018. Ujroh up to Rp500.000.000 per tax year is tax-free, and the allowance resets every 1 January. Each month is reported in DJP Online, as "Lapor Rp0" or the tax amount.
-- **Exports:** customer and tax invoices (PNG/PDF; bulk ZIP of today's invoices), the cash book as CSV (semicolon-separated, UTF-8 with BOM), the margin report as CSV, and the tax bookkeeping as XLSX (sheets "PEMBUKUAN HARIAN" and "REKAP PAJAK OTOMATIS").
+- **Exports:** customer and tax invoices (PNG/PDF; bulk ZIP of today's invoices), the cash book as CSV (semicolon-separated, UTF-8 with BOM), the profit report (Laporan Laba) as CSV, and the tax bookkeeping as XLSX (sheets "PEMBUKUAN HARIAN" and "REKAP PAJAK OTOMATIS").
 - **Locale:** Indonesian UI, Rupiah without decimals, dates in id-ID format. "Today" follows the browser's time zone.
 
 ## Capabilities and Constraints
@@ -56,7 +56,7 @@ The product is built around that distinction. It keeps the customer-facing price
   - Dashboard (needs-attention panel, KPIs, 14-day cash flow, status distribution, recent activity)
   - Pesanan (orders: list + detail)
   - Buku Kas (cash book)
-  - Laporan Margin (margin report)
+  - Laporan Laba (profit report)
   - Pembukuan Pajak (tax bookkeeping)
 - **Out of scope for now:**
   - Input Order (WhatsApp text parser)
@@ -68,7 +68,7 @@ The product is built around that distinction. It keeps the customer-facing price
 - **Order status flow:** Menunggu pembayaran → Dibayar → (Sourcing → Dibeli → Tiba di kantor, only when an item needs sourcing) → Dikirim → Selesai. Any status before Selesai can go to Dibatalkan, and a reason is required. Orders from WhatsApp input are Dibayar or Selesai immediately. Order codes are `EMS-YYMMDD-XXXX`.
 - **Ujroh has two numbers:**
   - The tariff ujroh is per piece, by gold type (Anyar or Random) and weight. It is used on the customer invoice.
-  - The real ujroh is the order total minus supplier cost. It is used for the tax invoice, the margin report and the tax bookkeeping, falling back to the tariff ujroh when no purchase is recorded.
+  - The real ujroh is the order total minus supplier cost. It is used for the tax invoice, the profit report and the tax bookkeeping, falling back to the tariff ujroh when no purchase is recorded.
   - Whether presenting both is acceptable is open and must be confirmed with a tax consultant.
 - **Automatic cash entries:**
   - Payment confirmed → money in.
@@ -76,17 +76,17 @@ The product is built around that distinction. It keeps the customer-facing price
   - Shipping cost above 0 → money out.
   - Manual entries need a description. Entries are never edited or deleted.
   - Refunds and later shipping-cost changes do not create automatic entries; they are corrected with manual entries.
-- **Margin:** sale minus supplier cost minus shipping. An order with no purchase data shows margin 0.
+- **Laba bersih (net profit):** sale minus supplier cost minus shipping. An order with no purchase data shows laba 0.
 - **Tax formula:**
   - taxable_b = max(0, K_b − 500jt) − max(0, K_{b−1} − 500jt), where K_b is the cumulative ujroh through month b.
   - tax_b = round(0,5% × taxable_b).
   - Remaining allowance (sisa jatah) = 500jt − K, which can be negative.
   - Verified against the owner's example: Aug 40jt, Sep 40jt, Oct 500jt → tax 0, 0, Rp400.000.
-- **Row limits per screen** (from the PRD): 100 orders on the dashboard, 200 in the order list, 500 in the margin report, 5.000 in the cash book and tax bookkeeping.
+- **Row limits per screen** (from the PRD): 100 orders on the dashboard, 200 in the order list, 500 in the profit report, 5.000 in the cash book and tax bookkeeping.
 - **Open decisions:**
   - The tariff ujroh for Titip Jual (currently entered manually).
   - Restricted roles for staff.
-  - One reference date across reports. Currently the dashboard uses the cash entry date, the margin report uses the created date, and tax uses the paid date.
+  - One reference date across reports. Currently the dashboard uses the cash entry date, the profit report uses the created date, and tax uses the paid date.
   - Automatic cash-out entries on refund.
   - Making the payment-proof storage private.
 
@@ -100,7 +100,7 @@ The product is built around that distinction. It keeps the customer-facing price
 ## Evidence on Hand
 
 - **PRD:** "PRD — Dashboard Admin" (26 pages, PDF, kept outside the repo in the owner's Downloads). It is the authority for modules, rules and formulas, except where this file records a later decision.
-- **Prototype:** `index.html` covers Dashboard, Pesanan, Buku Kas, Laporan Margin and Pembukuan Pajak.
+- **Prototype:** `index.html` covers Dashboard, Pesanan, Buku Kas, Laporan Laba and Pembukuan Pajak.
 - **All data in the prototype is generated mock data.** Customers, suppliers, amounts and the 2025–2026 order history are invented. Do not present them as real figures, testimonials or business results.
 - **Not available:** real customer data, real sales figures, a logo, product photos.
 

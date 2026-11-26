@@ -16,10 +16,10 @@ const nav = (href: string) => [`.side .nav a[href="${href}"]`, `.tabbar a[href="
 
 export const INTRO: TourStep[] = [
   { sel: ['.side .nav', '.tabbar'], title: 'Menu utama', body: 'Lima halaman kerja ada di sini. Angka merah di Pesanan = pesanan yang menunggu bayar. Kita lihat satu per satu.' },
-  { sel: nav('/'), title: 'Dashboard', body: 'Ringkasan bisnis: saldo kas, untung dan omzet bulan ini, pesanan yang perlu ditindak, arus kas harian, dan aktivitas terakhir.' },
+  { sel: nav('/'), title: 'Dashboard', body: 'Ringkasan bisnis: saldo kas, laba dan omzet bulan ini, pesanan yang perlu ditindak, arus kas harian, dan aktivitas terakhir.' },
   { sel: nav('/pesanan'), title: 'Pesanan', body: 'Daftar semua pesanan dan tombol Pesanan baru. Tekan kode pesanan untuk membuka detailnya: konfirmasi bayar, catat pembelian, kirim, atau batalkan.' },
   { sel: nav('/kas'), title: 'Buku Kas', body: 'Semua uang masuk dan keluar per hari, dengan saldo berjalan. Entri dari pesanan tercatat otomatis. Entri manual dan refund dicatat di sini.' },
-  { sel: nav('/laporan'), title: 'Laporan Margin', body: 'Untung bersih per pesanan: harga jual dikurangi pembelian supplier dan ongkir. Pesanan tanpa data pembelian ditandai Perlu dilengkapi.' },
+  { sel: nav('/laporan'), title: 'Laporan Laba', body: 'Laba bersih per pesanan: harga jual dikurangi pembelian supplier dan ongkir. Pesanan tanpa data pembelian ditandai Perlu dilengkapi.' },
   { sel: nav('/pajak'), title: 'Pembukuan Pajak', body: 'Ujroh per bulan, sisa jatah Rp500 jt bebas PPh Final, dan pajak yang harus disetor. Unduh Excel untuk pelaporan.' },
   { sel: ['.side-set', '.menu-btn'], title: 'Pengaturan', body: 'Kop invoice, tenggat sourcing, selisih beli-balik, dan mode gelap. Di HP, Pengaturan ada di menu ini.' },
   { sel: ['.gsearch'], title: 'Cari apa saja', body: 'Kode pesanan, nama, atau No HP. Dari halaman mana pun, tekan / untuk langsung mengetik.' },
@@ -28,13 +28,13 @@ export const INTRO: TourStep[] = [
 
 export const PAGE_TITLE: Record<TourPage, string> = {
   dashboard: 'Dashboard', pesanan: 'Pesanan', 'pesanan-baru': 'Pesanan baru', 'pesanan-detail': 'Detail pesanan',
-  kas: 'Buku Kas', laporan: 'Laporan Margin', pajak: 'Pembukuan Pajak', pengaturan: 'Pengaturan',
+  kas: 'Buku Kas', laporan: 'Laporan Laba', pajak: 'Pembukuan Pajak', pengaturan: 'Pengaturan',
 };
 
 export const PAGES: Record<TourPage, TourStep[]> = {
   dashboard: [
     { sel: ['.dash .hero'], title: 'Saldo kas', body: 'Uang yang ada sekarang, dihitung dari seluruh entri Buku Kas. Tekan kartu ini untuk membuka Buku Kas.' },
-    { sel: ['.dash .kpi:not(.hero)'], title: 'Untung bulan ini', body: 'Margin bersih semua pesanan bulan ini. Panah dan persen membandingkan dengan bulan lalu: hijau naik, merah turun.' },
+    { sel: ['.dash .kpi:not(.hero)'], title: 'Laba bulan ini', body: 'Laba bersih semua pesanan bulan ini. Panah dan persen membandingkan dengan bulan lalu: hijau naik, merah turun.' },
     { sel: ['.dash .kpi:not(.hero) ~ .kpi:not(.hero)'], title: 'Omzet bulan ini', body: 'Total nilai pesanan yang dibayar bulan ini, juga dibandingkan dengan bulan lalu.' },
     { sel: ['.dash .attn'], title: 'Perlu perhatian', body: 'Pesanan yang harus ditindak: menunggu pembayaran dan sourcing yang lewat tenggat. Tekan satu baris untuk langsung membuka pesanannya. Kosong berarti aman.' },
     { sel: ['.dash .flow'], title: 'Kas 14 hari terakhir', body: 'Uang masuk dikurangi keluar per hari. Batang hijau = hari surplus, merah = hari defisit. Pilih Tabel untuk melihat angka per hari.' },
@@ -71,7 +71,7 @@ export const PAGES: Record<TourPage, TourStep[]> = {
     { sel: ['[data-tour="riwayat"]'], title: 'Riwayat status', body: 'Setiap perubahan status, siapa yang mengubah, dan kapan.' },
     { sel: ['.grid-d .total-card'], title: 'Total dan pembayaran', body: 'Total transfer yang terkunci, ujroh tarif, modal, dan ujroh riil. Setelah dibayar: waktu bayar, admin yang memverifikasi, dan bukti bayar. Unggah bukti di sini kalau tadi memilih Bukti menyusul.' },
     { sel: ['[data-tour="pelanggan"]'], title: 'Pelanggan', body: 'Nama, No HP, alamat, dan catatan pelanggan untuk pengiriman.' },
-    { sel: ['[data-tour="dokumen"]'], title: 'Dokumen', body: 'Unduh invoice pelanggan (PNG atau PDF, tersedia setelah dibayar) dan invoice pajak. Tabelnya menunjukkan modal, harga jual, dan untung per keping.' },
+    { sel: ['[data-tour="dokumen"]'], title: 'Dokumen', body: 'Unduh invoice pelanggan (PNG atau PDF, tersedia setelah dibayar) dan invoice pajak. Tabelnya menunjukkan modal, harga jual, dan laba per keping.' },
     { sel: ['.cancel-row'], title: 'Batalkan pesanan', body: 'Alasan wajib diisi. Kalau pesanan sudah dibayar, refund bisa langsung dicatat ke Buku Kas.' },
   ],
   kas: [
@@ -87,10 +87,10 @@ export const PAGES: Record<TourPage, TourStep[]> = {
   laporan: [
     { sel: ['.head .actions .btn-line'], title: 'Ekspor CSV', body: 'Unduh laporan periode yang dipilih sebagai file CSV.' },
     { sel: ['.ktools .seg', '.ktools'], title: 'Periode', body: 'Hari ini, kemarin, 7 hari, bulan ini, atau isi tanggal Dari dan Sampai sendiri.' },
-    { sel: ['.ksum .fix-chip'], title: 'Perlu dilengkapi', body: 'Pesanan yang belum punya data pembelian supplier, sehingga marginnya dihitung 0. Tekan untuk menampilkan pesanan itu saja, lalu lengkapi di detail pesanan.' },
-    { sel: ['.lap-strip'], title: 'Ringkasan periode', body: 'Jumlah pesanan, omzet (total jual), modal riil (pembelian supplier dan ongkir), dan margin bersih beserta persentasenya.' },
-    { sel: ['.day-card .day-head'], title: 'Per hari', body: 'Pesanan dikelompokkan per hari, dengan jumlah pesanan, total jual, dan margin hari itu.' },
-    { sel: ['.rep tbody tr'], title: 'Per pesanan', body: 'Kode, pelanggan, rincian barang, supplier, harga jual, modal riil, dan margin bersih. Hijau untung, merah rugi. Tekan kode untuk membuka pesanannya.' },
+    { sel: ['.ksum .fix-chip'], title: 'Perlu dilengkapi', body: 'Pesanan yang belum punya data pembelian supplier, sehingga labanya dihitung 0. Tekan untuk menampilkan pesanan itu saja, lalu lengkapi di detail pesanan.' },
+    { sel: ['.lap-strip'], title: 'Ringkasan periode', body: 'Jumlah pesanan, omzet (total jual), modal riil (pembelian supplier dan ongkir), dan laba bersih beserta persentasenya dari omzet.' },
+    { sel: ['.day-card .day-head'], title: 'Per hari', body: 'Pesanan dikelompokkan per hari, dengan jumlah pesanan, total jual, dan laba hari itu.' },
+    { sel: ['.rep tbody tr'], title: 'Per pesanan', body: 'Kode, pelanggan, rincian barang, supplier, harga jual, modal riil, dan laba bersih. Hijau laba, merah rugi. Tekan kode untuk membuka pesanannya.' },
   ],
   pajak: [
     { sel: ['.head .actions .seg'], title: 'Tahun buku', body: 'Pilih tahun yang ingin dilihat. Semua angka di halaman ini mengikuti tahun yang dipilih.' },

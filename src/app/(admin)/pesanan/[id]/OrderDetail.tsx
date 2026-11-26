@@ -337,7 +337,7 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
                 <div><div className="tt">Invoice pajak</div><div className="ds">{anyEst ? <span className="tag tag-accent" style={{ height: 18 }}>harga supplier estimasi</span> : anyAlloc ? <span className="tag" style={{ height: 18 }}>modal dialokasikan</span> : 'Modal riil per gramasi'}</div></div>
                 <div className="end">{dlBtn('pajak', 'png')}{dlBtn('pajak', 'pdf')}</div>
                 <div className="tax-wrap"><table className="tax">
-                  <thead><tr><th>Gram</th><th>Modal</th><th>Jual</th><th>Untung<Info>Per keping. Modal = harga beli supplier (estimasi kalau belum dibeli).</Info></th></tr></thead>
+                  <thead><tr><th>Gram</th><th>Modal</th><th>Jual</th><th>Laba<Info>Per keping. Modal = harga beli supplier (estimasi kalau belum dibeli).</Info></th></tr></thead>
                   <tbody>
                     {o.items.map(it => { const m = Math.round(mb[it.id].modal / it.qty), u = it.price - m; return <tr key={it.id}><td>{gramTxt(it.gram)} <span className="muted">× {it.qty}</span></td><td className="num" title={rp(m)}>{rpShort(m)}</td><td className="num" title={rp(it.price)}>{rpShort(it.price)}</td><td className={`num ${tone(u)}`} title={rpMinus(u)}>{rpSigned(u)}</td></tr>; })}
                     <tr><td>Total</td><td className="num" title={rp(modalTotal)}>{rpShort(modalTotal)}</td><td className="num" title={rp(o.total)}>{rpShort(o.total)}</td><td className={`num ${tone(o.total - modalTotal)}`} title={rpMinus(o.total - modalTotal)}>{rpSigned(o.total - modalTotal)}</td></tr>

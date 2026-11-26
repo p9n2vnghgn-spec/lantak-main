@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Lantak · Admin jasa titip logam mulia',
     short_name: 'Lantak',
-    description: 'Pesanan, kas, margin, dan pajak jasa titip logam mulia.',
+    description: 'Pesanan, kas, laba, dan pajak jasa titip logam mulia.',
     id: '/',
     start_url: '/',
     scope: '/',

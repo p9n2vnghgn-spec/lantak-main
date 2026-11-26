@@ -20,10 +20,10 @@ const NAV = [
   { href: '/', key: 'dashboard', icon: 'ph-house', label: 'Dashboard', tab: 'Beranda' },
   { href: '/pesanan', key: 'pesanan', icon: 'ph-receipt', label: 'Pesanan', tab: 'Pesanan' },
   { href: '/kas', key: 'kas', icon: 'ph-wallet', label: 'Buku Kas', tab: 'Kas', group: 'Keuangan' },
-  { href: '/laporan', key: 'laporan', icon: 'ph-chart-line-up', label: 'Laporan Margin', tab: 'Margin' },
+  { href: '/laporan', key: 'laporan', icon: 'ph-chart-line-up', label: 'Laporan Laba', tab: 'Laba' },
   { href: '/pajak', key: 'pajak', icon: 'ph-bank', label: 'Pembukuan Pajak', tab: 'Pajak' },
 ];
-const TITLES: Record<string, string> = { pengaturan: 'Pengaturan', dashboard: 'Dashboard', pesanan: 'Pesanan', kas: 'Buku Kas', laporan: 'Laporan Margin', pajak: 'Pembukuan Pajak' };
+const TITLES: Record<string, string> = { pengaturan: 'Pengaturan', dashboard: 'Dashboard', pesanan: 'Pesanan', kas: 'Buku Kas', laporan: 'Laporan Laba', pajak: 'Pembukuan Pajak' };
 
 /** Marks <html> once the page has scrolled (topbar shadow) and scrolled far (back-to-top button). No React state, no re-render. */
 function useScrollMarks() {

@@ -90,7 +90,7 @@ export default function Tour({ welcome, steps, label, onDone }: { welcome: boole
       <div className="welcome" ref={bubble} tabIndex={-1}>
         <div className="welcome-mark" aria-hidden="true">L</div>
         <h2 id="welcome-h">Selamat datang di Lantak</h2>
-        <p>Semua pesanan, kas, margin, dan pajak jasa titip ada di sini. Mau lihat tur singkat dulu? Sekitar satu menit.</p>
+        <p>Semua pesanan, kas, laba, dan pajak jasa titip ada di sini. Mau lihat tur singkat dulu? Sekitar satu menit.</p>
         <div className="welcome-act">
           <button className="btn btn-primary" onClick={() => setStep(0)} autoFocus><i className="ph ph-play" />Mulai tur</button>
           <button className="btn btn-line" onClick={() => { onDone('guide'); dispatchEvent(new Event(GUIDE_EVENT)); }}><i className="ph ph-book-open" />Baca panduan</button>

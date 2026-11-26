@@ -31,10 +31,10 @@ function Chart({ days, onPick }: { days: Day[]; onPick: (t: number) => void }) {
   const y = (v: number) => pt + (top - v) / (top - bot) * ih, gw = iw / days.length, bw = Math.max(3, Math.min(22, gw * 0.62));
   const every = Math.ceil(days.length / Math.max(1, Math.floor(iw / 56)));
   const ticks: number[] = []; for (let v = bot; v <= top + 1; v += step) ticks.push(v);
-  const show = (d: Day, x: number, yy: number) => setTip({ title: dayTitle(d.t), rows: [{ c: 'var(--c-161616)', v: rp(d.margin), l: 'Margin' }, { c: 'transparent', v: rp(d.jual), l: 'Jual' }, { c: 'transparent', v: rp(d.modal), l: 'Modal' }], foot: { v: String(d.list.length), l: 'Pesanan' }, x, y: yy });
+  const show = (d: Day, x: number, yy: number) => setTip({ title: dayTitle(d.t), rows: [{ c: 'var(--c-161616)', v: rp(d.margin), l: 'Laba' }, { c: 'transparent', v: rp(d.jual), l: 'Jual' }, { c: 'transparent', v: rp(d.modal), l: 'Modal' }], foot: { v: String(d.list.length), l: 'Pesanan' }, x, y: yy });
   return (
     <div className="mchart" ref={ref}>
-      {cw > 0 && <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Margin bersih per hari">
+      {cw > 0 && <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Laba bersih per hari">
         <g className="grid">{ticks.map(v => <line key={v} x1={pl} x2={W - pr} y1={y(v)} y2={y(v)} />)}</g>
         <g className="axis">
           {ticks.map(v => <text key={v} x={pl - 8} y={y(v) + 4} textAnchor="end">{v < 0 ? '-' : ''}{axisLabel(Math.abs(v))}</text>)}
@@ -46,7 +46,7 @@ function Chart({ days, onPick }: { days: Day[]; onPick: (t: number) => void }) {
             ? `M${x},${y0}V${y1 + r}Q${x},${y1} ${x + r},${y1}H${x + bw - r}Q${x + bw},${y1} ${x + bw},${y1 + r}V${y0}Z`
             : `M${x},${y0}V${y1 - r}Q${x},${y1} ${x + r},${y1}H${x + bw - r}Q${x + bw},${y1} ${x + bw},${y1 - r}V${y0}Z`) : '';
           return (
-            <g key={d.t} className="d" tabIndex={d.list.length ? 0 : -1} aria-label={`${dayTitle(d.t)}: margin ${rp(d.margin)}, ${d.list.length} pesanan`}
+            <g key={d.t} className="d" tabIndex={d.list.length ? 0 : -1} aria-label={`${dayTitle(d.t)}: laba ${rp(d.margin)}, ${d.list.length} pesanan`}
               onPointerMove={e => show(d, e.clientX, e.clientY)} onPointerLeave={() => setTip(null)} onBlur={() => setTip(null)}
               onFocus={e => { const b = e.currentTarget.getBoundingClientRect(); show(d, b.left + b.width / 2, b.top + 30); }}
               onClick={() => onPick(d.t)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(d.t); } }}>
@@ -69,7 +69,7 @@ export default function LaporanView({ orders }: { orders: Order[] }) {
   const [preset, setPreset] = useState<Preset>('hari');
   const [from, setFrom] = useState(''), [to, setTo] = useState('');
   const [onlyFix, setOnlyFix] = useState(false); // show only orders whose purchase data is missing or incomplete
-  if (now === null) return <div className="head"><div><h1>Laporan Margin</h1><p>Menyiapkan…</p></div></div>;
+  if (now === null) return <div className="head"><div><h1>Laporan Laba</h1><p>Menyiapkan…</p></div></div>;
 
   const s0 = startOfDay(now);
   const [a, b] = ({ kemarin: [s0 - 864e5, s0], '7': [s0 - 6 * 864e5, s0 + 864e5], bulan: [monthStart(), s0 + 864e5],
@@ -102,15 +102,15 @@ export default function LaporanView({ orders }: { orders: Order[] }) {
       out.push([dt, 'SUBTOTAL', '', '', '', '', '', '', d.jual, d.modal, d.margin]);
     });
     out.push(['', 'TOTAL', '', '', '', '', '', '', T.jual, T.modal, T.margin]);
-    const name = `Laporan_Margin_Lantak_${todayISO()}.csv`;
-    downloadCsv(name, ['Tanggal', 'Kode', 'Pelanggan', 'No HP', 'Rincian Barang', 'Gramasi', 'Jumlah', 'Supplier', 'Jual', 'Modal Riil', 'Margin Bersih'], out);
+    const name = `Laporan_Laba_Lantak_${todayISO()}.csv`;
+    downloadCsv(name, ['Tanggal', 'Kode', 'Pelanggan', 'No HP', 'Rincian Barang', 'Gramasi', 'Jumlah', 'Supplier', 'Jual', 'Modal Riil', 'Laba Bersih'], out);
     toast(`${name} diunduh (${rows.length} pesanan)`, 'ph-file-csv');
   };
 
   return (
     <>
       <div className="head">
-        <div><h1>Laporan Margin</h1></div>
+        <div><h1>Laporan Laba</h1></div>
         <div className="actions"><button className="btn btn-line" disabled={!rows.length} onClick={exportCsv}><i className="ph ph-file-csv" />Ekspor CSV</button></div>
       </div>
 
@@ -129,18 +129,18 @@ export default function LaporanView({ orders }: { orders: Order[] }) {
         <div><span className="k"><i className="ph ph-receipt" style={{ color: 'var(--ink-2)' }} />Jumlah pesanan</span><span className="v num">{rows.length}</span></div>
         <div><span className="k"><i className="ph ph-arrow-down-left" style={{ color: 'var(--c-161616)' }} />Omzet</span><span className="v num">{rp(T.jual)}</span></div>
         <div><span className="k"><i className="ph ph-arrow-up-right" style={{ color: 'var(--ink-3)' }} />Modal riil</span><span className="v num">{rp(T.modal)}</span></div>
-        <div><span className="k"><i className="ph ph-coins" style={{ color: 'var(--accent)' }} />Margin bersih</span><span className={`v num ${tone(T.margin)}`}><span className="hl">{rpMinus(T.margin)}</span><small>{pct(T.margin, T.jual)}</small></span></div>
+        <div><span className="k"><i className="ph ph-coins" style={{ color: 'var(--accent)' }} />Laba bersih</span><span className={`v num ${tone(T.margin)}`}><span className="hl">{rpMinus(T.margin)}</span><small>{pct(T.margin, T.jual)}</small></span></div>
       </div>
 
-      {days.length >= 2 && <section className="card mchart-card"><div className="card-h"><h2>Margin bersih per hari</h2></div><Chart days={days} onPick={pick} /></section>}
+      {days.length >= 2 && <section className="card mchart-card"><div className="card-h"><h2>Laba bersih per hari</h2></div><Chart days={days} onPick={pick} /></section>}
 
       <div>
         {withOrders.length ? withOrders.map(d => (
           <section className="card day-card" id={`day-${d.t}`} key={d.t}>
             <div className="day-head"><h2 aria-label={dayTitle(d.t)}><CalHead t={d.t} now={now} /></h2><span className="cnt">{d.list.length} pesanan</span>
-              <div className="tot"><span>Jual<b>{rp(d.jual)}</b></span><span>Modal<b>{rp(d.modal)}</b></span><span>Margin<b className={tone(d.margin)}>{rpMinus(d.margin)}</b></span></div></div>
+              <div className="tot"><span>Jual<b>{rp(d.jual)}</b></span><span>Modal<b>{rp(d.modal)}</b></span><span>Laba<b className={tone(d.margin)}>{rpMinus(d.margin)}</b></span></div></div>
             <div className="rep-wrap"><table className="rep">
-              <thead><tr><th>Kode / Pelanggan / No HP</th><th>Rincian barang</th><th>Supplier</th><th className="r">Jual</th><th className="r">Modal riil</th><th className="r">Margin bersih<Info>Jual − pembelian supplier − ongkir. Pesanan tanpa data pembelian dihitung 0. Tanggal = tanggal pesanan dibuat (Dashboard memakai tanggal bayar).</Info></th></tr></thead>
+              <thead><tr><th>Kode / Pelanggan / No HP</th><th>Rincian barang</th><th>Supplier</th><th className="r">Jual</th><th className="r">Modal riil</th><th className="r">Laba bersih<Info>Jual − pembelian supplier − ongkir. Pesanan tanpa data pembelian dihitung 0. Tanggal = tanggal pesanan dibuat (Dashboard memakai tanggal bayar).</Info></th></tr></thead>
               <tbody>{d.list.map(r => (
                 <tr key={r.o.id}>
                   <td className="whocell"><Link className="code-link" href={`/pesanan/${r.o.id}`}>{r.o.code}</Link><div className="cust" style={{ marginTop: 4 }}>{r.o.customer.name}</div><div className="ph-no">{r.o.customer.phone}</div></td>
@@ -157,7 +157,7 @@ export default function LaporanView({ orders }: { orders: Order[] }) {
         )) : <div className="card"><div className="empty"><i className="ph ph-chart-line" />Belum ada pesanan dibayar yang dibuat pada rentang ini.</div></div>}
       </div>
 
-      {withOrders.length > 1 && <div className="grand"><span className="lbl">Total {rangeTxt}</span><span className="sp" /><span className="it">Pesanan<b>{rows.length}</b></span><span className="it">Jual<b>{rp(T.jual)}</b></span><span className="it">Modal<b>{rp(T.modal)}</b></span><span className="it">Margin<b className={tone(T.margin)}>{rpMinus(T.margin)}</b></span></div>}
+      {withOrders.length > 1 && <div className="grand"><span className="lbl">Total {rangeTxt}</span><span className="sp" /><span className="it">Pesanan<b>{rows.length}</b></span><span className="it">Jual<b>{rp(T.jual)}</b></span><span className="it">Modal<b>{rp(T.modal)}</b></span><span className="it">Laba<b className={tone(T.margin)}>{rpMinus(T.margin)}</b></span></div>}
     </>
   );
 }

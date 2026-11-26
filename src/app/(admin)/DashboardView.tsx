@@ -99,7 +99,7 @@ export default function DashboardView({ data, demo }: { data: DashData; demo: bo
           <div className="foot">{D.saldo < 0 ? 'Kas minus, periksa Buku Kas' : 'Uang yang ada sekarang'}</div>
         </Link>
         <div className="card kpi" title={rp(D.margin)}>
-          <div className="k">Untung bulan ini</div>
+          <div className="k">Laba bulan ini</div>
           <div className={`v num ${tone(D.margin)}`}><CountUp value={D.margin} format={shortIn(D.margin)} /></div>
           <div className="row"><Delta cur={D.margin} prev={D.marginPrev} /></div>
         </div>
