@@ -13,6 +13,15 @@ export interface Account { id: string; name: string; last4: string | null; holde
 /** One part of a payment that arrived through (or left from) several accounts. */
 export type SplitLeg = { accountId: string; amount: number };
 export type Closing = { day: string; accountId: string; system: number; bank: number; note: string | null; by: string | null; at: number };
+// ---------- master data ----------
+export type Product = { id: string; name: string; gram: number; goldType: GoldType; lastPrice: number | null; active: boolean };
+export type Supplier = { id: string; name: string; phone: string | null; note: string | null; active: boolean };
+export type CustomerRec = { id: string; name: string; phone: string | null; address: string | null; postal: string | null; note: string | null; orders: number; lastAt: number | null };
+/** A purchase with the order it belongs to, for the Pembelian page. */
+export type PurchaseRow = Purchase & { orderId: string; code: string; customer: string; status: Status; orderTotal: number };
+/** Same name, ignoring case and extra spaces: how master data is matched. */
+export const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
+
 export const accountLabel = (a: Pick<Account, 'name' | 'last4'>) => a.last4 ? `${a.name} ··${a.last4}` : a.name;
 /** Moves between the business's own accounts: not income, not spending. */
 export const isTransfer = (c: Pick<CashEntry, 'source'>) => c.source === 'Pindah Dana';

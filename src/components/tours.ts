@@ -2,14 +2,15 @@
 // page is opened (per admin, per device) and can be replayed from Panduan. A step is skipped when none of
 // its selectors match a visible element, so steps for cards that only appear in some states are safe.
 export type TourStep = { sel: string[]; title: string; body: string };
-export type TourPage = 'dashboard' | 'pesanan' | 'pesanan-baru' | 'pesanan-detail' | 'kas' | 'laporan' | 'pajak' | 'pengaturan';
+export type TourPage = 'dashboard' | 'pesanan' | 'pesanan-baru' | 'pesanan-detail' | 'pesanan-impor' | 'kas' | 'laporan' | 'pajak' | 'pengaturan' | 'pembelian' | 'data';
 
 export function pageOf(path: string): TourPage | null {
   if (path === '/') return 'dashboard';
   if (path === '/pesanan/baru') return 'pesanan-baru';
+  if (path === '/pesanan/impor') return 'pesanan-impor';
   if (/^\/pesanan\/[^/]+$/.test(path)) return 'pesanan-detail';
   const p = path.split('/')[1];
-  return (['pesanan', 'kas', 'laporan', 'pajak', 'pengaturan'] as const).find(x => x === p) ?? null;
+  return (['pesanan', 'kas', 'laporan', 'pajak', 'pengaturan', 'pembelian', 'data'] as const).find(x => x === p) ?? null;
 }
 
 const nav = (href: string) => [`.side .nav a[href="${href}"]`, `.tabbar a[href="${href}"]`];
@@ -29,6 +30,7 @@ export const INTRO: TourStep[] = [
 export const PAGE_TITLE: Record<TourPage, string> = {
   dashboard: 'Dashboard', pesanan: 'Pesanan', 'pesanan-baru': 'Pesanan baru', 'pesanan-detail': 'Detail pesanan',
   kas: 'Buku Kas', laporan: 'Laporan Laba', pajak: 'Pembukuan Pajak', pengaturan: 'Pengaturan',
+  'pesanan-impor': 'Impor perincian', pembelian: 'Pembelian', data: 'Data master',
 };
 
 export const PAGES: Record<TourPage, TourStep[]> = {
@@ -42,6 +44,7 @@ export const PAGES: Record<TourPage, TourStep[]> = {
   ],
   pesanan: [
     { sel: ['.head .actions .btn-primary'], title: 'Pesanan baru', body: 'Buka formulir untuk mencatat pesanan dari WhatsApp atau input manual.' },
+    { sel: ['.head .actions a[href="/pesanan/impor"]'], title: 'Impor perincian', body: 'Tempel perincian order harian dari WhatsApp (format 🌼 supplier, - pelanggan, 💥 Pass). Semua pesanan dan pembelian supplier di dalamnya dibuat sekaligus.' },
     { sel: ['.head .actions .btn-line'], title: 'Invoice pelanggan hari ini', body: 'Unduh invoice PNG semua pesanan yang dibayar hari ini dalam satu ZIP, siap dikirim ke pelanggan.' },
     { sel: ['.head .actions .btn-line + .btn-line'], title: 'Invoice pajak hari ini', body: 'Versi PDF A4 untuk arsip pembukuan pajak, juga untuk semua pesanan yang dibayar hari ini.' },
     { sel: ['.wait-bar'], title: 'Menunggu pembayaran', body: 'Jumlah dan total pesanan yang belum dibayar. Tekan untuk langsung menyaring daftar ke pesanan itu.' },
@@ -57,7 +60,8 @@ export const PAGES: Record<TourPage, TourStep[]> = {
     { sel: ['[data-tour="barang"] .nf-item'], title: 'Data barang', body: 'Nama barang, gram, jumlah keping, harga per keping, tipe emas, dan ujroh per keping. Subtotal dihitung otomatis. Pada input manual, centang Perlu sourcing kalau barang harus dicari ke supplier.' },
     { sel: ['[data-tour="barang"] > .card-b > .btn'], title: 'Tambah barang', body: 'Tambah baris untuk pesanan berisi beberapa barang. Baris tambahan bisa dihapus dengan tombol Hapus.' },
     { sel: ['[data-tour="pelanggan"] .card-h .seg'], title: 'Sumber pesanan', body: 'WA: pesanan dari WhatsApp, langsung selesai setelah dibayar. Manual: lanjut ke sourcing, pembelian, dan pengiriman.' },
-    { sel: ['[data-tour="pelanggan"] .card-b'], title: 'Data pelanggan', body: 'Nama, No HP, alamat, kode pos, dan catatan. Dipakai untuk invoice dan pengiriman.' },
+    { sel: ['[data-tour="pelanggan"] .cust-field'], title: 'Pelanggan lama', body: 'Ketik nama atau No HP: pelanggan yang pernah beli muncul di bawahnya. Pilih untuk mengisi No HP, alamat, dan kode pos otomatis.' },
+    { sel: ['[data-tour="pelanggan"] .card-b'], title: 'Data pelanggan', body: 'Nama, No HP, alamat, kode pos, dan catatan. Dipakai untuk invoice dan pengiriman. Pelanggan, barang, atau supplier baru ditawarkan untuk disimpan ke Data sebelum pesanan disimpan.' },
     { sel: ['.total-card'], title: 'Total dan simpan', body: 'Total transfer yang harus dibayar pelanggan. Total dikunci saat disimpan, jadi periksa dulu. Setelah Simpan pesanan, status awalnya Menunggu pembayaran.' },
   ],
   'pesanan-detail': [
@@ -67,7 +71,7 @@ export const PAGES: Record<TourPage, TourStep[]> = {
     { sel: ['.card.pay'], title: 'Konfirmasi pembayaran', body: 'Pilih rekening tujuan transfer (atau Dibagi ke beberapa rekening kalau pelanggan membayar terpisah), lalu bukti transfer. Kas masuk tercatat otomatis di rekening itu.' },
     { sel: ['.card.ns'], title: 'Langkah berikutnya', body: 'Selalu muncul di sini sesuai status: mulai sourcing, catat pembelian ke supplier, isi kurir dan resi saat barang tiba dan dikirim (ongkir dibayar pelanggan), lalu tandai selesai. Setiap langkah bisa diurungkan selama 6 detik.' },
     { sel: ['[data-tour="barang"]'], title: 'Barang', body: 'Daftar barang dan harganya. Ubah ujroh untuk mengganti jenis transaksi atau ujroh per keping.' },
-    { sel: ['[data-tour="tf-out"]'], title: 'Bukti TF keluar', body: 'Pembelian ke supplier untuk pesanan ini. Unggah bukti transfer untuk setiap pembelian. Tanda Ada berarti bukti sudah tersimpan; tekan untuk membukanya.' },
+    { sel: ['[data-tour="tf-out"]'], title: 'Pembelian supplier', body: 'Pembelian ke supplier untuk pesanan ini. Catat pembelian kapan saja setelah dibayar, juga untuk barang ready stock dan pesanan WA. Unggah bukti transfer; tanda Ada berarti bukti sudah tersimpan.' },
     { sel: ['[data-tour="riwayat"]'], title: 'Riwayat status', body: 'Setiap perubahan status, siapa yang mengubah, dan kapan.' },
     { sel: ['.grid-d .total-card'], title: 'Total dan pembayaran', body: 'Total transfer yang terkunci, ujroh tarif, modal, dan ujroh riil. Setelah dibayar: waktu bayar, admin yang memverifikasi, dan bukti bayar. Unggah bukti di sini kalau tadi memilih Bukti menyusul.' },
     { sel: ['[data-tour="pelanggan"]'], title: 'Pelanggan', body: 'Nama, No HP, alamat, dan catatan pelanggan untuk pengiriman.' },
@@ -103,6 +107,24 @@ export const PAGES: Record<TourPage, TourStep[]> = {
     { sel: ['.card:has(> .pj-chart)', '.pj-chart'], title: 'Ujroh kumulatif', body: 'Ujroh yang terkumpul sepanjang tahun dibanding garis batas Rp500 jt. Setelah garis dilewati, ujroh di atasnya dikenai pajak.' },
     { sel: ['.pj-tabs'], title: 'Rekap atau harian', body: 'Rekap pajak bulanan: ujroh, kumulatif, sisa jatah, dan pajak per bulan. Pembukuan harian: daftar pesanan per hari, bisa dicari dan disaring.' },
     { sel: ['.rk tbody tr:first-child', '.rk-wrap'], title: 'Rekap bulanan', body: 'Satu baris per bulan: ujroh, kumulatif, sisa jatah, pajak 0,5%, dan status bayar. Tekan satu bulan untuk membuka pembukuan harian bulan itu.' },
+  ],
+  'pesanan-impor': [
+    { sel: ['.imp-paste'], title: 'Tempel perincian', body: 'Salin perincian order dari grup WhatsApp dan tempel di sini, lalu tekan Baca perincian. Teks dibaca di aplikasi ini saja.' },
+    { sel: ['.imp-issues'], title: 'Periksa dulu', body: 'Stok supplier yang tidak sama dengan pesanan, nama supplier yang mirip, atau baris yang tidak terbaca muncul di sini.' },
+    { sel: ['.imp-opts'], title: 'Pengaturan impor', body: 'Ubah status semua pesanan sekaligus, pilih rekening pembayaran dan pembelian, dan pilih data baru yang ikut disimpan.' },
+    { sel: ['.imp-t tbody tr'], title: 'Satu baris, satu pesanan', body: 'Pesanan per pelanggan per tanggal, lengkap dengan supplier yang dipasangkan dan labanya. Hilangkan centang untuk melewatinya, atau ubah statusnya.' },
+  ],
+  pembelian: [
+    { sel: ['.lap-strip'], title: 'Ringkasan', body: 'Total pembelian dan jumlah transaksi pada rentang yang dipilih. Tanpa bukti TF menyaring pembelian yang belum ada buktinya.' },
+    { sel: ['.ktools'], title: 'Filter', body: 'Pilih rentang waktu dan supplier.' },
+    { sel: ['.sup-sum'], title: 'Per supplier', body: 'Siapa yang paling banyak dibeli. Tekan satu supplier untuk melihat pembeliannya saja.' },
+    { sel: ['.plist tbody tr'], title: 'Daftar pembelian', body: 'Tanggal, supplier, pesanan, rekening asal, nominal, dan bukti TF. Tekan kode pesanan untuk membukanya.' },
+    { sel: ['.missing'], title: 'Pesanan tanpa pembelian', body: 'Pesanan yang sudah dibayar tetapi belum dicatat pembeliannya. Laba dan pajaknya masih perkiraan sampai dilengkapi.' },
+  ],
+  data: [
+    { sel: ['.ktools .seg'], title: 'Barang, supplier, pelanggan', body: 'Data yang dipakai formulir untuk mengisi dirinya sendiri. Pilih jenis data di sini.' },
+    { sel: ['.md-head .btn'], title: 'Tambah', body: 'Tambah data baru. Data baru juga bisa disimpan langsung dari Pesanan baru, Catat pembelian, dan Impor perincian.' },
+    { sel: ['.md-t tbody tr'], title: 'Ubah', body: 'Tekan Ubah untuk memperbaiki data. Barang dan supplier dinonaktifkan, tidak dihapus, supaya pesanan lama tetap utuh.' },
   ],
   pengaturan: [
     { sel: ['[data-tour="kop"]'], title: 'Kop invoice', body: 'Nama merek, WhatsApp admin, alamat dan kode pos pengirim, nama penanda tangan, dan telepon pengirim. Tercetak di setiap invoice.' },

@@ -62,7 +62,7 @@ export default function CloseDay({ accounts, cash, closings, now, onClose }: { a
     <section className="card kform close-day">
       <div className="card-h"><h2>Tutup hari</h2>
         <span className="sub"><input type="date" aria-label="Tanggal" value={day} max={isoDate(now)} onChange={e => { setDay(e.target.value); setBank({}); setNote({}); }} /></span>
-        <div className="end"><button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Tutup panel"><i className="ph ph-x" /></button></div></div>
+        <div className="end"><button className="btn btn-ghost btn-sm" onClick={onClose}>Tutup</button></div></div>
       {!rows.length ? <div className="empty"><i className="ph ph-bank" />Tidak ada rekening aktif pada tanggal ini.</div> : (
         <div className="table-wrap cd-wrap"><table className="cd">
           <thead><tr><th>Rekening</th><th className="r">Awal hari</th><th className="r">Masuk</th><th className="r">Keluar</th><th className="r">Akhir menurut Lantak</th>

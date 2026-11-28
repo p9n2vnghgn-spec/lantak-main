@@ -86,6 +86,7 @@ export default function PesananList({ orders, shop, initialStatus, initialQuery 
         <div className="actions">
           <button className="btn btn-line" disabled={!!busy} onClick={() => bulk('pelanggan')}><i className="ph ph-file-image" />{busy === 'pelanggan' ? progress : 'Invoice pelanggan hari ini'}</button>
           <button className="btn btn-line" disabled={!!busy} onClick={() => bulk('pajak')}><i className="ph ph-file-pdf" />{busy === 'pajak' ? progress : 'Invoice pajak hari ini'}</button>
+          <Link className="btn btn-line" href="/pesanan/impor"><i className="ph ph-download-simple" />Impor perincian</Link>
           <Link className="btn btn-primary" href="/pesanan/baru"><i className="ph ph-plus" />Pesanan baru</Link>
         </div>
       </div>

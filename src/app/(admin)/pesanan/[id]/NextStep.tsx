@@ -4,13 +4,14 @@ import { needsSourcing, type Order } from '@/lib/domain';
 import { rp, parseNum } from '@/lib/format';
 import { useNow } from '@/components/time';
 import type { Step } from '@/app/actions';
-import type { SplitLeg } from '@/lib/domain';
+import type { SplitLeg, Supplier } from '@/lib/domain';
+import { RememberBox, Suggest, useNewNames } from '@/components/master';
 import { AccountSplit, NO_SPLIT, legsOf, rememberAccount, useActiveAccounts, useDefaultAccount, type SplitState } from '@/components/accounts';
 
-type Props = { order: Order; pending: boolean; held: string | null; onStep: (label: string, audit: string, step: Step) => void; onFinish: () => void };
+type Props = { order: Order; pending: boolean; held: string | null; onStep: (label: string, audit: string, step: Step) => void; onFinish: () => void; suppliers: Supplier[] };
 
 /** The one thing to do next for this order, with exactly the fields that step records. */
-export default function NextStep({ order: o, pending: busy, held, onStep, onFinish }: Props) {
+export default function NextStep({ order: o, pending: busy, held, onStep, onFinish, suppliers }: Props) {
   const pending = busy || !!held; // a step waiting out its undo window blocks the next one
   const now = useNow();
   const src = needsSourcing(o);
@@ -21,6 +22,7 @@ export default function NextStep({ order: o, pending: busy, held, onStep, onFini
   const [splits, setSplits] = useState<SplitState[]>(() => toBuy.map(() => NO_SPLIT));
   const hasAcc = useActiveAccounts().length > 0;
   const defOut = useDefaultAccount('out');
+  const fresh = useNewNames(buys.map(b => b.supplier), suppliers.map(s => s.name));
   const sendShip = (label: string, audit: string, to: 'TIBA_DI_KANTOR' | 'DIKIRIM') => onStep(label, audit, { to, ...ship });
 
   const head = (title: string, sub: string) => <div className="card-h"><i className="ph ph-arrow-bend-down-right ns-ic" /><h2>{title}</h2><span className="sub">{sub}</span></div>;
@@ -48,15 +50,16 @@ export default function NextStep({ order: o, pending: busy, held, onStep, onFini
           {toBuy.map((it, k) => (
             <div className="ns-grid" key={it.id}>
               <div className="ns-item"><b>{it.name}</b><span className="muted"> × {it.qty}</span></div>
-              <label className="field"><span>Supplier</span><input value={buys[k].supplier} placeholder="Toko Mas Sinar" onChange={e => setBuys(bs => bs.map((b, j) => j === k ? { ...b, supplier: e.target.value } : b))} /></label>
+              <label className="field"><span>Supplier</span><Suggest value={buys[k].supplier} placeholder="Ketik atau pilih" label="Supplier" options={suppliers.filter(s => s.active).map(s => s.name)} onChange={v => setBuys(bs => bs.map((b, j) => j === k ? { ...b, supplier: v } : b))} /></label>
               <label className="field"><span>Dibayar ke supplier</span><span className="money"><em>Rp</em><input inputMode="numeric" value={buys[k].amount ? buys[k].amount.toLocaleString('id-ID') : ''} placeholder="0" onChange={e => setBuys(bs => bs.map((b, j) => j === k ? { ...b, amount: parseNum(e.target.value) } : b))} /></span></label>
               <AccountSplit dir="out" label="Dibayar dari" total={buys[k].amount} value={splits[k]} onChange={v => setSplits(ss => ss.map((x, j) => j === k ? v : x))} />
             </div>
           ))}
+          <RememberBox things={fresh.fresh.map(n => ({ kind: 'Supplier baru', name: n, on: fresh.isOn(n), toggle: () => fresh.toggle(n) }))} />
           <div className="ns-foot"><span className="hint"><i className={`ph ${legErr && buys.every(b => b.amount > 0) ? 'ph-warning' : 'ph-lightning'}`} />{legErr && buys.every(b => b.amount > 0) ? legErr : `Kas keluar ${rp(buys.reduce((s, b) => s + b.amount, 0))} tercatat otomatis.`}</span>
             <button className="btn btn-primary" disabled={pending || !ok} onClick={() => {
               const first = (legs[0] as SplitLeg[])[0]; if (first) rememberAccount('out', first.accountId);
-              onStep('Pembelian dicatat. Kas keluar tercatat.', 'CATAT_PEMBELIAN', { to: 'DIBELI', purchases: buys.map((b, k) => ({ ...b, split: legs[k] as SplitLeg[] })) });
+              onStep('Pembelian dicatat. Kas keluar tercatat.', 'CATAT_PEMBELIAN', { to: 'DIBELI', purchases: buys.map((b, k) => ({ ...b, split: legs[k] as SplitLeg[] })), newSuppliers: fresh.confirmed });
             }}><i className="ph ph-storefront" />Tandai dibeli</button></div>
         </div>
       </section>);

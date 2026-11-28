@@ -1748,7 +1748,7 @@ button.help-btn{border:0;background:none;font:inherit;cursor:pointer}
   .side-date{display:none !important}
 }
 /* Tablet landscape / small laptops: the orders table drops the time column so the action button stays on screen. */
-@media (min-width:861px) and (max-width:1320px){.orders th.c-when,.orders td.c-when{display:none}.orders{min-width:0}.table-wrap:has(> table.ledger){overflow-x:auto}.pj-strip{grid-template-columns:1fr 1fr !important}.pj-strip > :first-child{grid-column:auto !important}}
+@media (min-width:861px) and (max-width:1320px){.orders th.c-when,.orders td.c-when{display:none}.orders{min-width:0}.pj-strip{grid-template-columns:1fr 1fr !important}.pj-strip > :first-child{grid-column:auto !important}}
 @media (max-width:860px) and (min-width:600px){
   .tabbar{left:0 !important;right:0 !important;margin:0 auto;width:min(520px,calc(100% - 24px))}
 }
@@ -1827,8 +1827,7 @@ dd.acc-from{margin-top:0;justify-content:flex-end}
 .acc-tag{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line-2);font-size:var(--fs-meta);font-weight:500;color:var(--ink-2);white-space:nowrap}
 .acc-tag i{font-size:13px;color:var(--ink-3)}
 .acc-tag b{font-weight:600;color:var(--ink)}
-.ledger td.c-src{white-space:nowrap}
-.ledger td.c-src .acc-tag,.ledger td.c-src .acc-tagbtn,.ledger td.c-src .acc-tagsel{margin-left:6px}
+.ledger td.c-src .acc-tag,.ledger td.c-src .acc-tagbtn,.ledger td.c-src .acc-tagsel{display:flex;width:max-content;margin-top:5px}
 .acc-tagbtn{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border:1px dashed var(--line);border-radius:6px;background:none;color:var(--ink-3);font:inherit;font-size:var(--fs-meta);cursor:pointer}
 .acc-tagbtn:hover{border-color:var(--ink-3);color:var(--ink)}
 .acc-tagsel{height:26px;font-size:var(--fs-meta);border-radius:6px;padding-left:8px;border:1px solid var(--ink);background-color:var(--surface)}
@@ -1886,14 +1885,395 @@ dd.acc-from{margin-top:0;justify-content:flex-end}
   .acc-form-grid{grid-template-columns:1fr}
   .kform .grid{grid-template-columns:1fr 1fr}
   .acc-leg{grid-template-columns:1fr 1fr auto}
-  .cd-wrap{overflow-x:auto}
-  .cd{min-width:720px}
 }
 @media (max-width:520px){
   .acc-leg{grid-template-columns:1fr auto}
   .acc-leg .money{grid-column:1}
   .kform .grid{grid-template-columns:1fr}
   .ledger td.c-src{white-space:normal}
+}
+
+/* ---------- Master data, purchases, import ---------- */
+.remember{display:flex;flex-direction:column;gap:6px;margin:12px 0 4px;padding:12px 14px;border-radius:12px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line-2)}
+.remember-h{display:flex;align-items:center;gap:6px;font-size:var(--fs-meta);font-weight:500;color:var(--ink-2)}
+.remember-i{display:flex;align-items:center;gap:8px;font-size:var(--fs-label);color:var(--ink);cursor:pointer}
+.remember-i input{width:17px;height:17px;accent-color:var(--ink);flex:none}
+.remember-k{font-size:var(--fs-meta);color:var(--ink-3);min-width:118px}
+.nf-unread{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:var(--fs-meta);color:var(--ink-2)}
+.nf-unread b{width:100%;font-weight:500}
+.nf-unread code,.imp-issues code{font:var(--fs-meta) var(--mono);padding:2px 6px;border-radius:6px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line-2)}
+.cust-field{position:relative}
+.cust-hits{position:absolute;z-index:20;left:0;right:0;top:100%;margin:6px 0 0;padding:6px;list-style:none;border-radius:12px;background:var(--surface);box-shadow:0 0 0 1px var(--line),var(--shadow-pop)}
+.cust-hits button{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.cust-hits button:hover,.cust-hits button:focus-visible{background:var(--surface-2)}
+.cust-hits .small.muted{grid-column:1 / -1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cust-picked{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:var(--fs-meta);color:var(--ink-2)}
+.cust-picked .acc-more{margin-left:auto}
+.cust-phone-hit{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px dashed var(--line);border-radius:10px;background:none;font:inherit;font-size:var(--fs-meta);color:var(--ink-2);cursor:pointer;text-align:left}
+.cust-phone-hit:hover{border-color:var(--ink-3);color:var(--ink)}
+/* Catat pembelian */
+.pform{display:flex;flex-direction:column;gap:12px;margin:12px 18px 4px;padding:14px;border-radius:14px;background:var(--surface-2)}
+.pform-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;position:relative}
+.pform-row hr{grid-column:1 / -1;width:100%;border:0;border-top:1px solid var(--line);margin:4px 0 0}
+.pform .field{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-meta);font-weight:500;color:var(--ink-2)}
+.pform .field input,.pform .field select,.pform .field .money{min-height:38px;border:0;border-radius:10px;background:var(--surface) !important;box-shadow:inset 0 0 0 1px var(--line) !important;padding:0 10px;width:100%;font:inherit;color:var(--ink)}
+.pform .field .money{display:flex;align-items:center;gap:6px}
+.pform .field .money em{font-style:normal;color:var(--ink-3);font-size:var(--fs-meta)}
+.pform .field .money input{box-shadow:none !important;padding:0;text-align:right;font-variant-numeric:tabular-nums}
+.pform .acc-split.on{background:var(--surface)}
+.pform-x{align-self:center;margin-bottom:4px}
+.pform-f{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pform-b{display:flex;gap:8px;margin-left:auto}
+/* Pembelian page */
+.strip-btn{display:flex;flex-direction:column;gap:4px;text-align:left;border:0;font:inherit;color:inherit;cursor:pointer;box-shadow:inset 0 0 0 1px transparent;transition:box-shadow .25s ease}
+.strip-btn:hover{box-shadow:inset 0 0 0 1px var(--line)}
+.strip-btn.on{box-shadow:inset 0 0 0 1.5px var(--ink)}
+a.strip-btn{text-decoration:none}
+.sup-sum{margin-bottom:16px}
+.sup-bars{display:flex;flex-direction:column;gap:2px;padding:6px 10px 12px}
+.sup-bar{display:grid;grid-template-columns:minmax(120px,1fr) 2fr minmax(140px,auto);gap:14px;align-items:center;padding:8px;border:0;border-radius:10px;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.sup-bar:hover{background:var(--surface-2)}
+.sup-bar.on{background:var(--surface-2);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.sb-n{display:flex;align-items:center;gap:6px;font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sb-new{height:18px;font-size:11px}
+.sb-track{height:8px;border-radius:var(--r-pill);background:var(--surface-2);overflow:hidden}
+.sb-track i{display:block;height:100%;border-radius:inherit;background:var(--ink);transition:width .6s var(--spring)}
+.sb-v{text-align:right;font-weight:600}
+.plist td{vertical-align:top}
+.plist td b{font-weight:600}
+.missing{margin-top:16px;scroll-margin-top:80px}
+.miss-list{list-style:none;margin:0;padding:0 18px 12px}
+.miss-list li{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line-2)}
+.miss-list li:first-child{border-top:0}
+/* Data master */
+.md{margin-top:4px}
+.md-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line-2)}
+.md-t td{vertical-align:middle}
+.md-t tr.off td{opacity:.55}
+.md-off{margin-left:8px;height:18px;font-size:11px}
+.md-addr{max-width:340px;color:var(--ink-2)}
+.md-edit td{background:var(--surface-2)}
+.md-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end;padding:6px 0}
+.md-form .wide{grid-column:span 2}
+.md-form .nf-check{grid-column:1 / -1}
+.md-form .field{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-meta);font-weight:500;color:var(--ink-2)}
+.md-form .field input,.md-form .field select,.md-form .field .money{min-height:40px;width:100%;padding:0 12px;border:0;border-radius:10px;font:inherit;color:var(--ink);background:var(--surface) !important;box-shadow:inset 0 0 0 1px var(--line) !important}
+.md-form .field .money{display:flex;align-items:center;gap:6px}
+.md-form .field .money em{font-style:normal;color:var(--ink-3);font-size:var(--fs-meta)}
+.md-form .field .money input{box-shadow:none !important;padding:0;text-align:right;min-height:38px}
+.md-f{grid-column:1 / -1;display:flex;justify-content:flex-end;gap:8px}
+/* Impor perincian */
+.imp-paste{margin-bottom:16px}
+.imp-help{max-width:72ch;line-height:1.6}
+.imp-issues{margin-bottom:16px;box-shadow:inset 3px 0 0 var(--loss)}
+.imp-issues h2{display:flex;align-items:center;gap:6px}
+.imp-issues ul{margin:0;padding:4px 18px 16px 36px;display:flex;flex-direction:column;gap:6px;font-size:var(--fs-label);color:var(--ink-2)}
+.imp-opts{margin-bottom:16px}
+.imp-opts-b{display:grid;grid-template-columns:repeat(3,minmax(0,220px));gap:12px}
+.imp-opts .field{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-meta);font-weight:500;color:var(--ink-2)}
+.imp-opts .field select{min-height:38px;border-radius:10px;padding:0 10px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--surface-2);font:inherit;color:var(--ink)}
+.imp-t td{vertical-align:top}
+.imp-t tr.off td{opacity:.45}
+.imp-t input[type=checkbox]{width:17px;height:17px;accent-color:var(--ink)}
+.imp-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.imp-items li{display:flex;flex-direction:column;gap:1px}
+.imp-mark{margin-left:6px;height:18px;padding:0 4px;background:none}
+.imp-foot{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:16px;padding:12px 16px;border-radius:var(--radius);background:rgba(var(--glass),.85);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--shadow-pop)}
+@media (max-width:860px){
+  .pform-row{grid-template-columns:1fr 1fr}
+  .pform-row .field:first-child{grid-column:1 / -1}
+  .pform-x{position:absolute;top:0;right:0}
+  .sup-bar{grid-template-columns:1fr auto;grid-template-areas:"n v" "t t"}
+  .sb-n{grid-area:n}.sb-v{grid-area:v}.sb-track{grid-area:t}
+  .miss-list li{grid-template-columns:1fr auto;gap:4px 10px}
+  .md-form{grid-template-columns:1fr 1fr}
+  .md-form .wide{grid-column:1 / -1}
+  .imp-opts-b{grid-template-columns:1fr}
+  .imp-foot{bottom:calc(84px + env(safe-area-inset-bottom))}
+  .remember-k{min-width:0}
+}
+
+/* ---------- Phones and tablets: no sideways scrolling ----------
+   Tables turn into stacked cards whenever the box they sit in is narrow, whatever the device: a phone,
+   a tablet held upright, or a landscape tablet that still shows the sidebar. Container queries measure
+   the table's own box, so the same rule fits every screen. */
+.table-wrap,.rep-wrap,.cd-wrap,.card:has(> .stepper){container-type:inline-size}
+@container (max-width:900px){
+  .orders{min-width:0}
+  .orders,.orders tbody{display:block;width:100%}
+  .orders thead{display:none}
+  .orders tbody tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"code status" "name total" "name when" "act act";gap:6px 12px;padding:14px 16px}
+  .orders tbody td{padding:0;border:0}
+  .orders td.c-code{grid-area:code}
+  .orders td.c-status{grid-area:status;text-align:right}
+  .orders td.c-name{grid-area:name}
+  .orders td.c-total{grid-area:total;text-align:right;align-self:start}
+  .orders td.c-phone{grid-area:phone;font-size:var(--fs-meta);color:var(--ink-3)}
+  .orders td.c-when{grid-area:when;text-align:right;font-size:var(--fs-meta);color:var(--ink-3)}
+  .orders td.c-act{grid-area:act;margin-top:6px}
+  .orders td.c-act .btn{width:100%;justify-content:center}
+  .orders .dl{justify-content:flex-end}
+  .orders tbody tr{position:relative}
+  .orders td.c-code .code-link::after{content:"";position:absolute;inset:0}
+  .orders td.c-act .btn-line{display:none}
+  .orders .row-go{display:inline-block;margin-left:6px;color:var(--ink-3);vertical-align:-2px}
+  .orders td.c-act .btn-primary{position:relative;z-index:1}
+  .orders td.c-act:empty,.orders td.c-act:not(:has(.btn-primary)){display:none}
+  .ledger{min-width:0}
+  .ledger,.ledger tbody{display:block;width:100%}
+  .ledger thead{display:none}
+  .ledger tbody tr:not(.day-h){display:grid;grid-template-columns:1fr auto;grid-template-areas:"src amt" "desc desc" "time bal";gap:6px 12px;padding:12px 16px}
+  .ledger tbody tr:not(.day-h) td{padding:0;border:0}
+  .ledger td.c-src{grid-area:src}
+  .ledger td.c-desc{grid-area:desc}
+  .ledger td.c-time{grid-area:time;font-size:var(--fs-meta)}
+  .ledger td.c-in,.ledger td.c-out{grid-area:amt;text-align:right}
+  .ledger td.empty-amt{display:none}
+  .ledger td.c-bal{grid-area:bal;text-align:right;font-size:var(--fs-meta)}
+  .ledger td.c-bal::before{content:"Saldo ";color:var(--ink-3);font-family:var(--font)}
+  .ledger tr.day-h{display:block}
+  .ledger tr.day-h td{display:block}
+  .ledger tr.day-h .dsum{float:none;display:block;margin-top:8px}
+  .rep{min-width:0}
+  .rep,.rep tbody,.rep tfoot{display:block;width:100%}
+  .rep thead{display:none}
+  .rep tbody tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"who mg" "items items" "sup sup" "j j" "m m";gap:6px 12px;padding:14px 16px}
+  .rep tbody td{padding:0 !important;border:0 !important}
+  .rep tbody td:nth-child(1){grid-area:who}
+  .rep tbody td:nth-child(6){grid-area:mg;text-align:right}
+  .rep tbody td:nth-child(2){grid-area:items}
+  .rep tbody td:nth-child(3){grid-area:sup}
+  .rep tbody td:nth-child(4),.rep tbody td:nth-child(5){display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:var(--fs-meta);text-align:right}
+  .rep tbody td:nth-child(4){grid-area:j}
+  .rep tbody td:nth-child(5){grid-area:m;flex-wrap:wrap}
+  .rep tbody td:nth-child(5) .m-pct{width:100%;text-align:right;margin-top:-2px}
+  .rep tbody td:nth-child(4)::before{content:"Jual";color:var(--ink-3)}
+  .rep tbody td:nth-child(5)::before{content:"Modal riil";color:var(--ink-3)}
+  .rep .ilist li{white-space:normal}
+  .rep tfoot tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"lbl lbl" "j j" "m m" "g g";gap:4px 12px;padding:12px 16px}
+  .rep tfoot td{padding:0 !important;border:0 !important;background:none !important;display:flex;justify-content:space-between}
+  .rep tfoot td:nth-child(1){grid-area:lbl}
+  .rep tfoot td:nth-child(2){grid-area:j}
+  .rep tfoot td:nth-child(3){grid-area:m}
+  .rep tfoot td:nth-child(4){grid-area:g}
+  .rep tfoot td:nth-child(2)::before{content:"Jual";font-weight:400;color:var(--ink-3)}
+  .rep tfoot td:nth-child(3)::before{content:"Modal";font-weight:400;color:var(--ink-3)}
+  .rep tfoot td:nth-child(4)::before{content:"Laba";font-weight:400;color:var(--ink-3)}
+  .rep tfoot{background:var(--surface-2);border-radius:0 0 var(--radius) var(--radius)}
+  .rk,.rk tbody,.rk tfoot{display:block;width:100%}
+  .rk thead{display:none}
+  .rk tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"m st" "u u" "k k" "s s";gap:4px 12px;padding:12px 16px}
+  .rk td{padding:0 !important;border:0 !important;background:none !important}
+  .rk td:nth-child(1){grid-area:m;font-weight:500;white-space:normal}
+  .rk td:nth-child(6){grid-area:st;text-align:right}
+  .rk td:nth-child(2),.rk td:nth-child(3),.rk td:nth-child(4){display:flex;justify-content:space-between;font-size:var(--fs-label)}
+  .rk td:nth-child(2){grid-area:u}
+  .rk td:nth-child(3){grid-area:k}
+  .rk td:nth-child(4){grid-area:s}
+  .rk td:nth-child(2)::before{content:"Ujroh";color:var(--ink-3);font-family:var(--font)}
+  .rk td:nth-child(3)::before{content:"Kumulatif";color:var(--ink-3);font-family:var(--font)}
+  .rk td:nth-child(4)::before{content:"Sisa jatah";color:var(--ink-3);font-family:var(--font)}
+  .rk td:nth-child(5),.rk td:nth-child(7){display:none}
+  .rk tfoot tr{background:var(--surface-2)}
+  .rk tfoot td:nth-child(5){display:none}
+  .rk tfoot td:nth-child(6){grid-area:st}
+  /* Pajak, pembukuan harian */
+  .harian,.rk,.rep,.ledger,.orders,.plist,.md-t,.imp-t,.cd{min-width:0 !important}
+  .harian,.harian tbody,.harian tfoot{display:block;width:100%}
+  .harian thead{display:none}
+  .harian tbody tr:not(.mh){display:grid;grid-template-columns:1fr auto;grid-template-areas:"code nilai" "name ujroh" "date date" "tfin tfout";gap:4px 12px;padding:12px 16px}
+  .harian tbody tr:not(.mh) td{padding:0 !important;border:0 !important}
+  .harian tbody tr:not(.mh) td:nth-child(1){grid-area:date;font-size:var(--fs-meta)}
+  .harian tbody tr:not(.mh) td:nth-child(2){grid-area:code}
+  .harian tbody tr:not(.mh) td:nth-child(3){grid-area:name}
+  .harian tbody tr:not(.mh) td:nth-child(4){display:none}
+  .harian tbody tr:not(.mh) td:nth-child(5){grid-area:nilai;text-align:right}
+  .harian tbody tr:not(.mh) td:nth-child(6){grid-area:ujroh;text-align:right;font-size:var(--fs-meta)}
+  .harian tbody tr:not(.mh) td:nth-child(6)::before{content:"Ujroh ";color:var(--ink-3);font-family:var(--font)}
+  .harian tbody tr:not(.mh) td:nth-child(7),.harian tbody tr:not(.mh) td:nth-child(8){display:flex;gap:6px;align-items:center;font-size:var(--fs-meta)}
+  .harian tbody tr:not(.mh) td:nth-child(7){grid-area:tfin}
+  .harian tbody tr:not(.mh) td:nth-child(8){grid-area:tfout;justify-self:end}
+  .harian tbody tr:not(.mh) td:nth-child(7)::before{content:"TF masuk ";color:var(--ink-3)}
+  .harian tbody tr:not(.mh) td:nth-child(8)::before{content:"TF keluar ";color:var(--ink-3)}
+  .harian tr.mh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:10px 16px;background:var(--surface-2)}
+  .harian tr.mh td{padding:0 !important;border:0 !important;background:none !important}
+  .harian tr.mh td:empty{display:none}
+  .harian tfoot tr{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:12px 16px}
+  .harian tfoot td{padding:0 !important;border:0 !important}
+  .harian tfoot td:empty{display:none}
+  /* Pembelian */
+  .plist,.plist tbody{display:block;width:100%}
+  .plist thead{display:none}
+  .plist tbody tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"sup amt" "ord ord" "date proof" "acc acc";gap:4px 12px;padding:12px 16px}
+  .plist tbody td{padding:0 !important;border:0 !important}
+  .plist tbody td:nth-child(1){grid-area:date;font-size:var(--fs-meta)}
+  .plist tbody td:nth-child(2){grid-area:sup}
+  .plist tbody td:nth-child(3){grid-area:ord}
+  .plist tbody td:nth-child(4){grid-area:acc}
+  .plist tbody td:nth-child(4):has(> .muted){display:none}
+  .plist tbody td:nth-child(5){grid-area:amt;text-align:right;font-weight:600}
+  .plist tbody td:nth-child(6){grid-area:proof;justify-self:end;font-size:var(--fs-meta)}
+  .plist tbody tr:has(.empty){display:block}
+  /* Data master */
+  .md-t,.md-t tbody{display:block;width:100%}
+  .md-t thead{display:none}
+  .md-t tbody tr:not(.md-edit){display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:12px 16px;position:relative}
+  .md-t tbody tr:not(.md-edit) td{padding:0 !important;border:0 !important;text-align:left !important;font-size:var(--fs-meta)}
+  .md-t tbody tr:not(.md-edit) td:first-child{flex:1 0 100%;font-size:var(--fs-body);padding-right:70px !important}
+  .md-t tbody tr:not(.md-edit) td:last-child{position:absolute;top:8px;right:10px}
+  .md-t tbody tr:not(.md-edit) td:empty{display:none}
+  .md-t tbody tr.md-edit,.md-t tbody tr.md-edit td{display:block;width:100%}
+  .md-t tbody tr:has(.empty){display:block}
+  .md-addr{max-width:none}
+  /* Impor perincian */
+  .imp-t,.imp-t tbody{display:block;width:100%}
+  .imp-t thead{display:none}
+  .imp-t tbody tr{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"chk who date" "items items items" "tot tot cost" "st st st";gap:8px 12px;padding:14px 16px}
+  .imp-t tbody td{padding:0 !important;border:0 !important}
+  .imp-t tbody td:nth-child(1){grid-area:chk}
+  .imp-t tbody td:nth-child(2){grid-area:who}
+  .imp-t tbody td:nth-child(3){grid-area:date;text-align:right}
+  .imp-t tbody td:nth-child(4){grid-area:items}
+  .imp-t tbody td:nth-child(5){grid-area:tot;text-align:left !important}
+  .imp-t tbody td:nth-child(5)::before{content:"Total ";color:var(--ink-3);font-family:var(--font);font-weight:400}
+  .imp-t tbody td:nth-child(6){grid-area:cost}
+  .imp-t tbody td:nth-child(7){grid-area:st}
+  .imp-t tbody td:nth-child(7) .sel{width:100%}
+  /* Tutup hari */
+  .cd,.cd tbody,.cd tfoot{display:block;width:100%}
+  .cd thead{display:none}
+  .cd tbody tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"acc end" "start start" "in in" "out out" "bank bank" "diff diff";gap:6px 12px;padding:14px 16px}
+  .cd tbody td{padding:0 !important;border:0 !important}
+  .cd tbody td:nth-child(1){grid-area:acc}
+  .cd tbody td:nth-child(5){grid-area:end;text-align:right}
+  .cd tbody td:nth-child(2),.cd tbody td:nth-child(3),.cd tbody td:nth-child(4),.cd tbody td:nth-child(7){display:flex;justify-content:space-between;font-size:var(--fs-label)}
+  .cd tbody td:nth-child(2){grid-area:start}.cd tbody td:nth-child(3){grid-area:in}.cd tbody td:nth-child(4){grid-area:out}.cd tbody td:nth-child(7){grid-area:diff;font-weight:600}
+  .cd tbody td:nth-child(2)::before{content:"Awal hari";color:var(--ink-3);font-weight:400}
+  .cd tbody td:nth-child(3)::before{content:"Masuk";color:var(--ink-3);font-weight:400}
+  .cd tbody td:nth-child(4)::before{content:"Keluar";color:var(--ink-3);font-weight:400}
+  .cd tbody td:nth-child(7)::before{content:"Selisih";color:var(--ink-3);font-weight:400}
+  .cd tbody td:nth-child(6){grid-area:bank;display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:left !important}
+  .cd tbody td:nth-child(6)::before{content:"Saldo di m-banking";font-size:var(--fs-meta);color:var(--ink-3)}
+  .cd-in{max-width:none;width:100%}
+  .cd-note{width:100%;margin:0}
+  .cd tfoot tr{display:flex;justify-content:space-between;padding:12px 16px}
+  .cd tfoot td{padding:0 !important;border:0 !important}
+  .cd tfoot td:empty{display:none}
+}
+/* The three widest tables (Buku Kas, Laporan Laba, Rekap pajak) need more room before they fit as tables. */
+@container (max-width:1100px){
+  .ledger{min-width:0}
+  .ledger,.ledger tbody{display:block;width:100%}
+  .ledger thead{display:none}
+  .ledger tbody tr:not(.day-h){display:grid;grid-template-columns:1fr auto;grid-template-areas:"src amt" "desc desc" "time bal";gap:6px 12px;padding:12px 16px}
+  .ledger tbody tr:not(.day-h) td{padding:0;border:0}
+  .ledger td.c-src{grid-area:src}
+  .ledger td.c-desc{grid-area:desc}
+  .ledger td.c-time{grid-area:time;font-size:var(--fs-meta)}
+  .ledger td.c-in,.ledger td.c-out{grid-area:amt;text-align:right}
+  .ledger td.empty-amt{display:none}
+  .ledger td.c-bal{grid-area:bal;text-align:right;font-size:var(--fs-meta)}
+  .ledger td.c-bal::before{content:"Saldo ";color:var(--ink-3);font-family:var(--font)}
+  .ledger tr.day-h{display:block}
+  .ledger tr.day-h td{display:block}
+  .ledger tr.day-h .dsum{float:none;display:block;margin-top:8px}
+  .rep{min-width:0}
+  .rep,.rep tbody,.rep tfoot{display:block;width:100%}
+  .rep thead{display:none}
+  .rep tbody tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"who mg" "items items" "sup sup" "j j" "m m";gap:6px 12px;padding:14px 16px}
+  .rep tbody td{padding:0 !important;border:0 !important}
+  .rep tbody td:nth-child(1){grid-area:who}
+  .rep tbody td:nth-child(6){grid-area:mg;text-align:right}
+  .rep tbody td:nth-child(2){grid-area:items}
+  .rep tbody td:nth-child(3){grid-area:sup}
+  .rep tbody td:nth-child(4),.rep tbody td:nth-child(5){display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:var(--fs-meta);text-align:right}
+  .rep tbody td:nth-child(4){grid-area:j}
+  .rep tbody td:nth-child(5){grid-area:m;flex-wrap:wrap}
+  .rep tbody td:nth-child(5) .m-pct{width:100%;text-align:right;margin-top:-2px}
+  .rep tbody td:nth-child(4)::before{content:"Jual";color:var(--ink-3)}
+  .rep tbody td:nth-child(5)::before{content:"Modal riil";color:var(--ink-3)}
+  .rep .ilist li{white-space:normal}
+  .rep tfoot tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"lbl lbl" "j j" "m m" "g g";gap:4px 12px;padding:12px 16px}
+  .rep tfoot td{padding:0 !important;border:0 !important;background:none !important;display:flex;justify-content:space-between}
+  .rep tfoot td:nth-child(1){grid-area:lbl}
+  .rep tfoot td:nth-child(2){grid-area:j}
+  .rep tfoot td:nth-child(3){grid-area:m}
+  .rep tfoot td:nth-child(4){grid-area:g}
+  .rep tfoot td:nth-child(2)::before{content:"Jual";font-weight:400;color:var(--ink-3)}
+  .rep tfoot td:nth-child(3)::before{content:"Modal";font-weight:400;color:var(--ink-3)}
+  .rep tfoot td:nth-child(4)::before{content:"Laba";font-weight:400;color:var(--ink-3)}
+  .rep tfoot{background:var(--surface-2);border-radius:0 0 var(--radius) var(--radius)}
+  .rk,.rk tbody,.rk tfoot{display:block;width:100%}
+  .rk thead{display:none}
+  .rk tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"m st" "u u" "k k" "s s";gap:4px 12px;padding:12px 16px}
+  .rk td{padding:0 !important;border:0 !important;background:none !important}
+  .rk td:nth-child(1){grid-area:m;font-weight:500;white-space:normal}
+  .rk td:nth-child(6){grid-area:st;text-align:right}
+  .rk td:nth-child(2),.rk td:nth-child(3),.rk td:nth-child(4){display:flex;justify-content:space-between;font-size:var(--fs-label)}
+  .rk td:nth-child(2){grid-area:u}
+  .rk td:nth-child(3){grid-area:k}
+  .rk td:nth-child(4){grid-area:s}
+  .rk td:nth-child(2)::before{content:"Ujroh";color:var(--ink-3);font-family:var(--font)}
+  .rk td:nth-child(3)::before{content:"Kumulatif";color:var(--ink-3);font-family:var(--font)}
+  .rk td:nth-child(4)::before{content:"Sisa jatah";color:var(--ink-3);font-family:var(--font)}
+  .rk td:nth-child(5),.rk td:nth-child(7){display:none}
+  .rk tfoot tr{background:var(--surface-2)}
+  .rk tfoot td:nth-child(5){display:none}
+  .rk tfoot td:nth-child(6){grid-area:st}
+  .ledger,.rep,.rk{min-width:0 !important}
+}
+/* Items on the order view: cards when their card is narrow (tablet landscape with two columns). */
+.items-wrap{container-type:inline-size}
+@container (max-width:640px){
+  .items,.items tbody,.items tfoot{display:block;width:100%}
+  .items thead{display:none}
+  .items tbody tr{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"n q" "t u" "b s";gap:10px 12px;padding:14px 16px !important}
+  .items tbody td{padding:0 !important;border:0}
+  .items tbody td:nth-child(1){grid-area:n}
+  .items tbody td:nth-child(2){grid-area:q;text-align:right;font-weight:600}
+  .items tbody td:nth-child(2)::before{content:"× ";font-weight:400;color:var(--ink-3)}
+  .items tbody td:nth-child(3){grid-area:t}
+  .items tbody td:nth-child(4){grid-area:u;text-align:right}
+  .items tbody td:nth-child(5){grid-area:b;display:block !important;text-align:left;font-size:var(--fs-label)}
+  .items tbody td:nth-child(6){grid-area:s;text-align:right;font-weight:600}
+  .items tbody td:nth-child(3)::before,.items tbody td:nth-child(4)::before,.items tbody td:nth-child(5)::before,.items tbody td:nth-child(6)::before{display:block;font-size:var(--fs-meta);font-weight:500;color:var(--ink-3);margin-bottom:4px}
+  .items tbody td:nth-child(3)::before{content:"Tipe emas"}
+  .items tbody td:nth-child(4)::before{content:"Ujroh / keping"}
+  .items tbody td:nth-child(5)::before{content:"Harga emas dasar"}
+  .items tbody td:nth-child(6)::before{content:"Subtotal"}
+  .items .in{width:100%;height:36px}
+  .items .in.num{width:100%}
+  .items tfoot tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"l l" "uj tot";gap:6px 12px;padding:12px 16px}
+  .items tfoot td{padding:0 !important;border:0 !important}
+  .items tfoot td:nth-child(1){grid-area:l}
+  .items tfoot td:nth-child(2){grid-area:uj;text-align:left !important}
+  .items tfoot td:nth-child(2)::before{content:"Ujroh total ";font-weight:400;color:var(--ink-3)}
+  .items tfoot td:nth-child(3){display:none}
+  .items tfoot td:nth-child(4){grid-area:tot}
+  .items{min-width:0 !important}
+}
+/* Order progress: top to bottom when the card is narrow, every step visible without scrolling. */
+@container (max-width:760px){
+  .stepper{flex-direction:column;padding:16px 18px 14px;overflow:visible}
+  .step{flex:none;max-width:none;min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 0 16px 30px}
+  .step:last-child{padding-bottom:0}
+  .step::before{top:18px;bottom:-2px;left:7px;right:auto;width:2px;height:auto}
+  .step .dot{top:2px}
+  .step.cur .ring{top:-2px}
+  .step .lbl{padding-right:0}
+  .step .t{margin-top:0;white-space:nowrap}
+}
+/* Narrow phones: account cards one per row (full rupiah needs the width); range switches wrap. */
+@media (max-width:520px){
+  .acc-strip{display:grid;grid-template-columns:1fr}
+  .acc-card{min-width:0}
+  .ktools .seg{flex-wrap:wrap;max-width:100%;border-radius:18px}
+  .ktools .seg button{flex:1 0 auto}
+}
+/* Filter chips wrap instead of scrolling sideways. */
+@media (max-width:1320px){
+  .filters{flex-wrap:wrap !important;overflow:visible !important;-webkit-mask-image:none !important;mask-image:none !important}
+  .head .actions{flex-wrap:wrap}
 }
 
 /* ---------- Dark-mode details the palette cannot express ---------- */

@@ -21,11 +21,15 @@ const Guide = dynamic(() => import('./Guide'), { ssr: false });
 const NAV = [
   { href: '/', key: 'dashboard', icon: 'ph-house', label: 'Dashboard', tab: 'Beranda' },
   { href: '/pesanan', key: 'pesanan', icon: 'ph-receipt', label: 'Pesanan', tab: 'Pesanan' },
+  { href: '/pembelian', key: 'pembelian', icon: 'ph-storefront', label: 'Pembelian', tab: '' },
   { href: '/kas', key: 'kas', icon: 'ph-wallet', label: 'Buku Kas', tab: 'Kas', group: 'Keuangan' },
   { href: '/laporan', key: 'laporan', icon: 'ph-chart-line-up', label: 'Laporan Laba', tab: 'Laba' },
   { href: '/pajak', key: 'pajak', icon: 'ph-bank', label: 'Pembukuan Pajak', tab: 'Pajak' },
+  { href: '/data', key: 'data', icon: 'ph-address-book', label: 'Data master', tab: '', group: 'Data' },
 ];
-const TITLES: Record<string, string> = { pengaturan: 'Pengaturan', dashboard: 'Dashboard', pesanan: 'Pesanan', kas: 'Buku Kas', laporan: 'Laporan Laba', pajak: 'Pembukuan Pajak' };
+// The phone tab bar keeps five tabs; Pembelian and Data live in the menu.
+const TABS = NAV.filter(n => n.tab);
+const TITLES: Record<string, string> = { pengaturan: 'Pengaturan', dashboard: 'Dashboard', pesanan: 'Pesanan', kas: 'Buku Kas', laporan: 'Laporan Laba', pajak: 'Pembukuan Pajak', pembelian: 'Pembelian', data: 'Data master' };
 
 /** Marks <html> once the page has scrolled (topbar shadow) and scrolled far (back-to-top button). No React state, no re-render. */
 function useScrollMarks() {
@@ -108,7 +112,7 @@ export default function Shell({ children, email, waiting, demo, accounts }: { ch
     m.Flip.from(state as Parameters<typeof m.Flip.from>[0], { duration: .45, ease: 'power3.inOut', nested: true, onComplete: () => document.documentElement.classList.remove('flip-shift') });
   }, [collapsed]);
   // Tab bar: the pill moves on tap, before the next page has loaded, then follows the route.
-  const routeIndex = NAV.findIndex(n => n.key === section); // -1 on pages outside the tab bar (Pengaturan)
+  const routeIndex = TABS.findIndex(n => n.key === section); // -1 on pages outside the tab bar (Pengaturan)
   const [tapped, setTapped] = useState<number | null>(null);
   const [seenPath, setSeenPath] = useState(path);
   if (seenPath !== path) { setSeenPath(path); setTapped(null); }
@@ -136,7 +140,7 @@ export default function Shell({ children, email, waiting, demo, accounts }: { ch
     ind.style.height = `${a.offsetHeight}px`;
     ind.style.transform = `translateY(${a.offsetTop}px)`;
   }
-  const crumb = path === '/pesanan/baru' ? 'Pesanan baru' : path.startsWith('/pesanan/') ? (/^EMS-/.test(head) ? head : '…') : null;
+  const crumb = path === '/pesanan/baru' ? 'Pesanan baru' : path === '/pesanan/impor' ? 'Impor perincian' : path.startsWith('/pesanan/') ? (/^EMS-/.test(head) ? head : '…') : null;
 
   return (
     <UiProvider><AccountsProvider accounts={accounts}>
@@ -192,7 +196,7 @@ export default function Shell({ children, email, waiting, demo, accounts }: { ch
           <button className="to-top" aria-label="Kembali ke atas" onClick={() => scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })}><i className="ph ph-caret-right" aria-hidden="true" /></button>
           <nav className={`tabbar ${tabIndex < 0 ? 'none' : ''}`} aria-label="Navigasi utama" style={{ '--i': Math.max(0, tabIndex) } as React.CSSProperties}>
             <span className="tab-pill" aria-hidden="true" />
-            {NAV.map((n, i) => (
+            {TABS.map((n, i) => (
               <Link key={n.key} href={n.href} className={i === tabIndex ? 'active' : ''} aria-current={section === n.key ? 'page' : undefined} onClick={() => setTapped(i)}>
                 <i className={`${i === tabIndex ? 'ph-fill' : 'ph'} ${n.icon}`} /><span>{n.tab}</span>
                 {n.key === 'pesanan' && waiting > 0 && <span className="dotc">{waiting}</span>}

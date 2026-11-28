@@ -3,14 +3,15 @@ import Info from '@/components/Info';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { STATUS, PAID, DOT, tariff, pathFor, needsSourcing, modalBreakdown, type GoldType, type Order, type Shop, type TxType } from '@/lib/domain';
+import { STATUS, PAID, DOT, tariff, pathFor, needsSourcing, modalBreakdown, type GoldType, type Order, type Shop, type Supplier, type TxType } from '@/lib/domain';
 import { downloadOne, type Kind } from '@/components/invoice/render';
 import { rp, full, gramTxt, waNum, when, parseNum, tone, rpMinus, rpShort, rpSigned } from '@/lib/format';
 import { useNow } from '@/components/time';
 import { useAsk, useToast } from '@/components/ui';
 import { supabaseBrowser } from '@/lib/supabase/browser';
-import { advanceOrder, cancelOrder, confirmPayment, proofUrl, saveUjroh, setProof, type Result, type Step } from '@/app/actions';
+import { addPurchases, advanceOrder, cancelOrder, confirmPayment, proofUrl, saveUjroh, setProof, type Result, type Step } from '@/app/actions';
 import NextStep from './NextStep';
+import PurchaseForm from './PurchaseForm';
 import { AccountSplit, NO_SPLIT, legsOf, rememberAccount, useAccountName, useActiveAccounts, useDefaultAccount, type SplitState } from '@/components/accounts';
 import { loadMotion, reducedMotion } from '@/lib/motion';
 
@@ -26,7 +27,7 @@ async function upload(kind: 'in' | 'out', id: string, f: File): Promise<string> 
   return path;
 }
 
-export default function OrderDetail({ order: o, shop, focusPay, demo }: { order: Order; shop: Shop; focusPay: boolean; demo: boolean }) {
+export default function OrderDetail({ order: o, shop, focusPay, demo, suppliers }: { order: Order; shop: Shop; focusPay: boolean; demo: boolean; suppliers: Supplier[] }) {
   const router = useRouter();
   const toast = useToast(), ask = useAsk();
   const now = useNow();
@@ -35,6 +36,7 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
   const [file, setFile] = useState<File | null>(null);
   // Which account(s) the transfer arrived in. One account by default; split when the customer paid in parts.
   const [paySplit, setPaySplit] = useState<SplitState>(NO_SPLIT);
+  const [buying, setBuying] = useState(false); // the "Catat pembelian" form under Bukti TF keluar
   const hasAcc = useActiveAccounts().length > 0, defIn = useDefaultAccount('in'), accName = useAccountName();
   const payLegs = legsOf(paySplit, o.total, defIn, hasAcc);
   const [preview, setPreview] = useState<string | null>(null);
@@ -227,7 +229,7 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
             </div>
           )}
 
-          <NextStep order={o} pending={pending} onFinish={finish}
+          <NextStep order={o} pending={pending} onFinish={finish} suppliers={suppliers}
             held={held} onStep={stepWithUndo} />
 
           {!editUj ? (
@@ -244,7 +246,7 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
                 <button className={d.txType === 'TITIP_JUAL' ? 'on' : ''} onClick={() => setTx('TITIP_JUAL')}>Titip Jual</button>
               </div></div>
             </div>
-            <div style={{ overflowX: 'auto', marginTop: 12 }}>
+            <div className="items-wrap" style={{ overflowX: 'auto', marginTop: 12 }}>
               <table className="items">
                 <thead><tr><th>Barang</th><th className="r">Jml</th><th>Tipe emas</th><th className="r">Ujroh / keping</th><th className="r hide-m">Harga emas dasar</th><th className="r">Subtotal</th></tr></thead>
                 <tbody>
@@ -269,7 +271,10 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
           )}
 
           <section className="card" data-tour="tf-out">
-            <div className="card-h"><h2>Bukti TF keluar</h2></div>
+            <div className="card-h"><h2>Bukti TF keluar</h2>
+              {paid && !cancelled && !buying && o.status !== 'SOURCING' && <div className="end"><button className="btn btn-line btn-sm" onClick={() => setBuying(true)}><i className="ph ph-plus" />Catat pembelian</button></div>}</div>
+            {buying && <PurchaseForm order={o} suppliers={suppliers} pending={pending} onCancel={() => setBuying(false)}
+              onSave={(p, fresh) => run(`Pembelian dicatat. Kas keluar ${rp(p.reduce((s, x) => s + x.amount, 0))} tercatat.`, 'ph-storefront', 'CATAT_PEMBELIAN', () => addPurchases(o.id, p, fresh), () => setBuying(false))} />}
             <div style={{ marginTop: 10 }}>
               {o.purchases.length ? o.purchases.map(p => (
                 <div className="po" key={p.id}>
@@ -281,7 +286,7 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
                       : <button className="btn btn-line btn-sm" disabled={pending} onClick={() => { outTarget.current = p.id; pickOut.current?.click(); }}><i className="ph ph-upload-simple" />Unggah bukti</button>}
                   </div>
                 </div>
-              )) : <div className="card-b muted small" style={{ paddingTop: 4 }}>Belum ada pembelian ke supplier untuk pesanan ini.</div>}
+              )) : <div className="card-b muted small" style={{ paddingTop: 4 }}>{paid && !cancelled ? 'Belum ada pembelian ke supplier. Tekan Catat pembelian supaya laba dan pajak memakai harga beli sebenarnya.' : 'Belum ada pembelian ke supplier untuk pesanan ini.'}</div>}
             </div>
           </section>
 

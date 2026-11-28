@@ -2,7 +2,7 @@ import 'server-only';
 import { connection } from 'next/server';
 import { supabaseServer, supabaseConfigured } from './supabase/server';
 import { sampleData, sampleAccounts } from './sample';
-import { deriveCash, sortCash, slim, taxRow, orderMargin, PAID, DASH_WINDOW_DAYS, type Order, type CashEntry, type Status, type CashSource, type DashData, type SlimOrder, type TaxRow, type Shop, type Account, type SplitLeg, type Closing, DEFAULT_SHOP, accountBalances } from './domain';
+import { deriveCash, sortCash, slim, taxRow, orderMargin, PAID, DASH_WINDOW_DAYS, type Order, type CashEntry, type Status, type CashSource, type DashData, type SlimOrder, type TaxRow, type Shop, type Account, type SplitLeg, type Closing, type Product, type Supplier, type CustomerRec, type PurchaseRow, DEFAULT_SHOP, accountBalances, norm } from './domain';
 
 // Reads go through here. With Supabase keys set, data comes from Postgres under the admin's
 // session (RLS). Without keys the app runs in demo mode on deterministic sample data.
@@ -194,4 +194,69 @@ export async function loadClosings(limit = 400): Promise<Closing[]> {
   const { data, error } = await sb.from('cash_closings').select('*').order('day', { ascending: false }).limit(limit);
   if (error) throw new Error(error.message);
   return (data ?? []).map(c => ({ day: c.day, accountId: String(c.account_id), system: Number(c.system_balance), bank: Number(c.bank_balance), note: c.note, by: c.closed_by, at: new Date(c.closed_at).getTime() }));
+}
+
+// ---------- master data ----------
+/** Products (jenis emas), active first. Demo: built from the sample orders. */
+export async function loadProducts(): Promise<Product[]> {
+  if (isDemo()) {
+    const m = new Map<string, Product>();
+    demoData().orders.forEach(o => o.items.forEach(i => { if (!m.has(norm(i.name))) m.set(norm(i.name), { id: String(m.size + 1), name: i.name, gram: i.gram, goldType: i.goldType, lastPrice: i.price, active: true }); }));
+    return [...m.values()].sort((a, b) => a.gram - b.gram || a.name.localeCompare(b.name));
+  }
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from('products').select('*').order('active', { ascending: false }).order('gram').order('name');
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(p => ({ id: String(p.id), name: p.name, gram: Number(p.gram), goldType: p.gold_type, lastPrice: p.last_price === null ? null : Number(p.last_price), active: p.active }));
+}
+
+export async function loadSuppliers(): Promise<Supplier[]> {
+  if (isDemo()) {
+    const names = [...new Set(demoData().orders.flatMap(o => o.purchases.map(p => p.supplier)))].sort();
+    return names.map((name, i) => ({ id: String(i + 1), name, phone: null, note: null, active: true }));
+  }
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from('suppliers').select('*').order('active', { ascending: false }).order('name');
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(s => ({ id: String(s.id), name: s.name, phone: s.phone, note: s.note, active: s.active }));
+}
+
+/** Customers with how many orders they made and when they last ordered. */
+export async function loadCustomers(): Promise<CustomerRec[]> {
+  if (isDemo()) {
+    const m = new Map<string, CustomerRec>();
+    for (const o of demoData().orders) { // newest first: the first order seen holds the latest details
+      const k = norm(o.customer.name), c = m.get(k);
+      if (c) { c.orders++; continue; }
+      m.set(k, { id: String(m.size + 1), name: o.customer.name, phone: o.customer.phone, address: o.customer.address, postal: o.customer.postal || null, note: o.customer.note || null, orders: 1, lastAt: o.createdAt });
+    }
+    return [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }
+  const sb = await supabaseServer();
+  const [cs, os] = await Promise.all([
+    sb.from('customers').select('*').order('name').limit(10000),
+    sb.from('orders').select('customer_id, created_at').not('customer_id', 'is', null).order('created_at', { ascending: false }).limit(20000),
+  ]);
+  if (cs.error) throw new Error(cs.error.message);
+  if (os.error) throw new Error(os.error.message);
+  const stat = new Map<string, { n: number; last: number }>();
+  for (const o of os.data ?? []) { const k = String(o.customer_id), s = stat.get(k); if (s) s.n++; else stat.set(k, { n: 1, last: new Date(o.created_at).getTime() }); }
+  return (cs.data ?? []).map(c => ({ id: String(c.id), name: c.name, phone: c.phone, address: c.address, postal: c.postal, note: c.note, orders: stat.get(String(c.id))?.n ?? 0, lastAt: stat.get(String(c.id))?.last ?? null }));
+}
+
+/** Every supplier purchase with its order, newest first. */
+export async function loadPurchases(limit = 5000): Promise<PurchaseRow[]> {
+  if (isDemo()) return demoData().orders.flatMap(o => o.purchases.map(p => ({ ...p, orderId: o.id, code: o.code, customer: o.customer.name, status: o.status, orderTotal: o.total }))).sort((a, b) => b.at - a.at).slice(0, limit);
+  const sb = await supabaseServer();
+  const out: PurchaseRow[] = [];
+  for (let from = 0; from < limit; from += 1000) {
+    const { data, error } = await sb.from('purchases').select('*, orders(id, code, customer_name, status, total)').order('created_at', { ascending: false }).range(from, Math.min(from + 999, limit - 1));
+    if (error) throw new Error(error.message);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    out.push(...(data ?? []).map((p: any) => ({ id: String(p.id), supplier: p.supplier, itemId: p.order_item_id ? String(p.order_item_id) : null, at: new Date(p.created_at).getTime(),
+      amount: Number(p.amount), proof: p.proof, split: mapSplit(p.pay_split), orderId: String(p.orders?.id ?? p.order_id), code: p.orders?.code ?? '', customer: p.orders?.customer_name ?? '',
+      status: p.orders?.status, orderTotal: Number(p.orders?.total ?? 0) })));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
 }
