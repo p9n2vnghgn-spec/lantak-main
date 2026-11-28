@@ -5,7 +5,7 @@ import { rp, parseNum } from '@/lib/format';
 import { useNow } from '@/components/time';
 import type { Step } from '@/app/actions';
 import type { SplitLeg } from '@/lib/domain';
-import { AccountPick, AccountSplit, NO_SPLIT, legsOf, rememberAccount, useActiveAccounts, useDefaultAccount, type SplitState } from '@/components/accounts';
+import { AccountSplit, NO_SPLIT, legsOf, rememberAccount, useActiveAccounts, useDefaultAccount, type SplitState } from '@/components/accounts';
 
 type Props = { order: Order; pending: boolean; held: string | null; onStep: (label: string, audit: string, step: Step) => void; onFinish: () => void };
 
@@ -17,16 +17,11 @@ export default function NextStep({ order: o, pending: busy, held, onStep, onFini
   const toBuy = o.items.filter(i => i.needsSourcing);
   const [buys, setBuys] = useState(() => toBuy.map(i => ({ itemId: i.id, supplier: '', amount: 0 })));
   const [ship, setShip] = useState({ courier: '', tracking: '', cost: 0 });
-  // Which account paid: per purchase (possibly split across accounts), and one account for shipping.
+  // Which account paid each purchase (possibly split across accounts). Shipping is paid by the customer.
   const [splits, setSplits] = useState<SplitState[]>(() => toBuy.map(() => NO_SPLIT));
-  const [shipAcc, setShipAcc] = useState<string | null>(null);
   const hasAcc = useActiveAccounts().length > 0;
   const defOut = useDefaultAccount('out');
-  const shipAccount = hasAcc && ship.cost > 0 ? shipAcc ?? defOut : null;
-  const sendShip = (label: string, audit: string, to: 'TIBA_DI_KANTOR' | 'DIKIRIM') => {
-    if (shipAccount) rememberAccount('out', shipAccount);
-    onStep(label, audit, { to, ...ship, accountId: shipAccount });
-  };
+  const sendShip = (label: string, audit: string, to: 'TIBA_DI_KANTOR' | 'DIKIRIM') => onStep(label, audit, { to, ...ship });
 
   const head = (title: string, sub: string) => <div className="card-h"><i className="ph ph-arrow-bend-down-right ns-ic" /><h2>{title}</h2><span className="sub">{sub}</span></div>;
 
@@ -72,10 +67,9 @@ export default function NextStep({ order: o, pending: busy, held, onStep, onFini
       <div className="ns-grid">
         <label className="field"><span>Kurir{leg === 1 ? ' (opsional)' : ''}</span><input value={ship.courier} placeholder={leg === 1 ? 'Diantar supplier' : 'JNE, J&T, SiCepat…'} onChange={e => setShip({ ...ship, courier: e.target.value })} /></label>
         <label className="field"><span>No resi{leg === 1 ? ' (opsional)' : ''}</span><input value={ship.tracking} onChange={e => setShip({ ...ship, tracking: e.target.value })} /></label>
-        <label className="field"><span>Ongkir</span><span className="money"><em>Rp</em><input inputMode="numeric" value={ship.cost ? ship.cost.toLocaleString('id-ID') : ''} placeholder="0" onChange={e => setShip({ ...ship, cost: parseNum(e.target.value) })} /></span></label>
+        <label className="field"><span>Ongkir (dibayar pelanggan, opsional)</span><span className="money"><em>Rp</em><input inputMode="numeric" value={ship.cost ? ship.cost.toLocaleString('id-ID') : ''} placeholder="0" onChange={e => setShip({ ...ship, cost: parseNum(e.target.value) })} /></span></label>
       </div>
-      {ship.cost > 0 && <AccountPick label="Ongkir dibayar dari" value={shipAccount ?? ''} onChange={setShipAcc} />}
-      <span className="hint"><i className="ph ph-lightning" />{ship.cost ? `Kas keluar ${rp(ship.cost)} tercatat otomatis.` : 'Ongkir 0 tidak mencatat kas keluar.'}</span>
+      <span className="hint"><i className="ph ph-info" />Ongkir dibayar pelanggan langsung ke kurir. Dicatat sebagai info saja: tidak mengurangi kas dan laba.</span>
     </>
   );
 
@@ -97,7 +91,7 @@ export default function NextStep({ order: o, pending: busy, held, onStep, onFini
     const leg2 = o.shipments.find(s => s.leg === 2);
     return (
       <section className="card ns">{head('Langkah berikutnya: selesai', 'setelah pelanggan menerima')}
-        <div className="card-b ns-b"><p>Dalam pengiriman{leg2 ? `, ongkir ${rp(leg2.cost)}` : ''}. Tandai selesai saat barang sudah diterima.</p>
+        <div className="card-b ns-b"><p>Dalam pengiriman{leg2?.cost ? `, ongkir ${rp(leg2.cost)} dibayar pelanggan` : ''}. Tandai selesai saat barang sudah diterima.</p>
           <button className="btn btn-primary" disabled={pending} onClick={onFinish}><i className="ph ph-seal-check" />Tandai selesai</button></div>
       </section>);
   }

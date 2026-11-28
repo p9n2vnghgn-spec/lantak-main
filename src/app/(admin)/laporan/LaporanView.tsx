@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import type { Order } from '@/lib/domain';
+import { shopShipping, type Order } from '@/lib/domain';
 import { MONTHS, rp, rpMinus, tone, gramTxt, startOfDay, monthStart, isoDate, fromIso, todayISO, niceStep, axisLabel } from '@/lib/format';
 import { useNow } from '@/components/time';
 import { useToast } from '@/components/ui';
@@ -15,7 +15,7 @@ type Day = { t: number; list: MRow[]; jual: number; modal: number; margin: numbe
 
 // LAP-4: modal = purchases + shipping; with no purchase data, modal = sale + shipping and margin 0
 function marginRow(o: Order) {
-  const beli = o.purchases.reduce((s, p) => s + p.amount, 0), ongkir = o.shipments.reduce((s, x) => s + x.cost, 0);
+  const beli = o.purchases.reduce((s, p) => s + p.amount, 0), ongkir = shopShipping(o); // only shipping the business paid itself (older orders)
   const has = o.purchases.length > 0;
   const partial = has && o.items.some(i => i.needsSourcing) && !o.purchases.some(p => !p.itemId);
   return { o, beli, ongkir, has, partial, jual: o.total, modal: has ? beli + ongkir : o.total + ongkir, margin: has ? o.total - beli - ongkir : 0, sup: [...new Set(o.purchases.map(p => p.supplier))] };
@@ -145,7 +145,7 @@ export default function LaporanView({ orders }: { orders: Order[] }) {
             <div className="day-head"><h2 aria-label={dayTitle(d.t)}><CalHead t={d.t} now={now} /></h2><span className="cnt">{d.list.length} pesanan</span>
               <div className="tot"><span>Jual<b>{rp(d.jual)}</b></span><span>Modal<b>{rp(d.modal)}</b></span><span>Laba<b className={tone(d.margin)}>{rpMinus(d.margin)}</b></span></div></div>
             <div className="rep-wrap"><table className="rep">
-              <thead><tr><th>Kode / Pelanggan / No HP</th><th>Rincian barang</th><th>Supplier</th><th className="r">Jual</th><th className="r">Modal riil</th><th className="r">Laba bersih<Info>Jual − pembelian supplier − ongkir. Pesanan tanpa data pembelian dihitung 0. Tanggal = tanggal pesanan dibuat (Dashboard memakai tanggal bayar).</Info></th></tr></thead>
+              <thead><tr><th>Kode / Pelanggan / No HP</th><th>Rincian barang</th><th>Supplier</th><th className="r">Jual</th><th className="r">Modal riil</th><th className="r">Laba bersih<Info>Jual − pembelian supplier. Ongkir dibayar pelanggan langsung ke kurir, jadi tidak mengurangi laba (kecuali ongkir pesanan lama yang dulu dibayar toko). Pesanan tanpa data pembelian dihitung 0. Tanggal = tanggal pesanan dibuat (Dashboard memakai tanggal bayar).</Info></th></tr></thead>
               <tbody>{d.list.map(r => (
                 <tr key={r.o.id}>
                   <td className="whocell"><Link className="code-link" href={`/pesanan/${r.o.id}`}>{r.o.code}</Link><div className="cust" style={{ marginTop: 4 }}>{r.o.customer.name}</div><div className="ph-no">{r.o.customer.phone}</div></td>

@@ -290,8 +290,8 @@ export async function createOrder(o: NewOrder): Promise<Result & { id?: string }
 export type Step =
   | { to: 'SOURCING' }
   | { to: 'DIBELI'; purchases: { itemId: string | null; supplier: string; amount: number; split: SplitLeg[] }[] }
-  | { to: 'TIBA_DI_KANTOR'; courier: string; tracking: string; cost: number; accountId: string | null }
-  | { to: 'DIKIRIM'; courier: string; tracking: string; cost: number; accountId: string | null }
+  | { to: 'TIBA_DI_KANTOR'; courier: string; tracking: string; cost: number }
+  | { to: 'DIKIRIM'; courier: string; tracking: string; cost: number }
   | { to: 'SELESAI' };
 
 // Allowed moves. WhatsApp orders go straight from paid to done.
@@ -333,9 +333,9 @@ export async function advanceOrder(orderId: string, step: Step): Promise<Result>
     if (step.to === 'TIBA_DI_KANTOR' || step.to === 'DIKIRIM') {
       if (step.to === 'DIKIRIM' && (!step.courier.trim() || !step.tracking.trim())) return { ok: false, message: 'Kurir dan nomor resi wajib diisi.' };
       if (!(step.cost >= 0)) return { ok: false, message: 'Ongkir tidak valid.' };
-      if (step.accountId && !ACC_ID.test(step.accountId)) return { ok: false, message: 'Rekening tidak valid.' };
+      // The customer pays the courier directly: the cost is kept for reference, no cash leaves the business.
       const { error: e } = await sb.from('shipments').upsert({ order_id: o.id, leg: step.to === 'DIKIRIM' ? 2 : 1, courier: step.courier.trim() || null, tracking: step.tracking.trim() || null, cost: Math.round(step.cost),
-        account_id: step.accountId ? Number(step.accountId) : null }, { onConflict: 'order_id,leg' });
+        paid_by: 'pelanggan', account_id: null }, { onConflict: 'order_id,leg' });
       if (e) throw new Error(e.message);
     }
     const { error: e3 } = await sb.from('orders').update(patch).eq('id', o.id).eq('status', o.status);

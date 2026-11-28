@@ -35,7 +35,11 @@ export interface Item {
 }
 export interface OrderEvent { status: Status; at: number; by: string }
 export interface Purchase { id: string; supplier: string; itemId: string | null; at: number; amount: number; proof: string | null; split: SplitLeg[] }
-export interface Shipment { leg: 1 | 2; at: number; cost: number; account: string | null }
+/** byCustomer: the customer paid the courier directly (the rule since shipping moved to customers). Older shipments
+ *  were paid by the business: those are cash out and lower laba. */
+export interface Shipment { leg: 1 | 2; at: number; cost: number; account: string | null; byCustomer: boolean }
+/** Shipping the business itself paid (only older orders): the part that counts as cost. */
+export const shopShipping = (o: Pick<Order, 'shipments'>) => o.shipments.reduce((s, x) => s + (x.byCustomer ? 0 : x.cost), 0);
 export interface Customer { name: string; phone: string; address: string; note: string; postal: string }
 export interface Order {
   id: string; code: string; source: 'manual' | 'wa'; txType: TxType; status: Status;
@@ -91,7 +95,7 @@ export function pathFor(o: Order): Status[] {
 }
 
 export const orderMargin = (o: Order) =>
-  o.total - o.purchases.reduce((s, p) => s + p.amount, 0) - o.shipments.reduce((s, x) => s + x.cost, 0);
+  o.total - o.purchases.reduce((s, p) => s + p.amount, 0) - shopShipping(o);
 
 /** Real cost per item for the tax invoice (PSD-7): linked purchase, proportional allocation, or estimate. */
 export function modalBreakdown(o: Order): Record<string, { modal: number; mode: 'riil' | 'dialokasikan' | 'estimasi' }> {
@@ -140,7 +144,7 @@ export function deriveCash(orders: Order[], manual: CashEntry[]): CashEntry[] {
       desc: `Pembayaran ${o.code}${all.length > 1 ? ` · bagian ${k + 1} dari ${all.length}` : ''}`, ref: o.id, by: o.verifiedBy, account: l.accountId || null, transfer: null }));
     o.purchases.forEach(p => legs(p.split, p.amount).forEach((l, k, all) => c.push({ id: `p-${p.id}-${k}`, type: 'OUT', source: 'Pembelian Supplier', amount: l.amount, at: p.at || o.paidAt || o.createdAt,
       desc: `Beli ke ${p.supplier} · ${o.code}${all.length > 1 ? ` · bagian ${k + 1} dari ${all.length}` : ''}`, ref: o.id, by: null, account: l.accountId || null, transfer: null })));
-    o.shipments.forEach(s => { if (s.cost > 0) c.push({ id: `s-${o.id}-${s.leg}`, type: 'OUT', source: 'Ongkir', amount: s.cost, at: s.at, desc: `Ongkir Leg ${s.leg} · ${o.code}`, ref: o.id, by: null, account: s.account, transfer: null }); });
+    o.shipments.forEach(s => { if (s.cost > 0 && !s.byCustomer) c.push({ id: `s-${o.id}-${s.leg}`, type: 'OUT', source: 'Ongkir', amount: s.cost, at: s.at, desc: `Ongkir Leg ${s.leg} · ${o.code}`, ref: o.id, by: null, account: s.account, transfer: null }); });
   });
   manual.forEach(x => c.push(x));
   return sortCash(c).slice(0, 5000);

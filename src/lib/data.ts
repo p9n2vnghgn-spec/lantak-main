@@ -31,7 +31,7 @@ function mapOrder(r: any): Order {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     purchases: (r.purchases ?? []).map((p: any) => ({ id: String(p.id), supplier: p.supplier, itemId: p.order_item_id ? String(p.order_item_id) : null, at: new Date(p.created_at).getTime(), amount: Number(p.amount), proof: p.proof, split: mapSplit(p.pay_split) })),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    shipments: (r.shipments ?? []).map((s: any) => ({ leg: s.leg, at: new Date(s.created_at).getTime(), cost: Number(s.cost), account: s.account_id ? String(s.account_id) : null })),
+    shipments: (r.shipments ?? []).map((s: any) => ({ leg: s.leg, at: new Date(s.created_at).getTime(), cost: Number(s.cost), account: s.account_id ? String(s.account_id) : null, byCustomer: s.paid_by !== 'toko' })),
     paySplit: mapSplit(r.pay_split),
   };
 }
@@ -119,7 +119,7 @@ export async function loadDashboard(): Promise<DashData> {
   const [recent, open, done, cash, bal, balances] = await Promise.all([
     sb.from('orders').select(SLIM_SELECT).order('created_at', { ascending: false }).limit(100),
     sb.from('orders').select(SLIM_SELECT).in('status', ['MENUNGGU_PEMBAYARAN', 'SOURCING']).limit(500),
-    sb.from('orders').select('total, paid_at, purchases(amount), shipments(cost)').in('status', ['DIKIRIM', 'SELESAI']).gte('paid_at', iso).limit(5000),
+    sb.from('orders').select('total, paid_at, purchases(amount), shipments(cost, paid_by)').in('status', ['DIKIRIM', 'SELESAI']).gte('paid_at', iso).limit(5000),
     sb.from('cash_transactions').select('*').gte('created_at', iso).order('created_at', { ascending: false }).limit(5000),
     sb.rpc('cash_balance'),
     loadAccountBalances(),
@@ -131,7 +131,7 @@ export async function loadDashboard(): Promise<DashData> {
     orders: [...keep.values()].sort((a, b) => b.createdAt - a.createdAt),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     margins: (done.data ?? []).map((o: any) => ({ paidAt: new Date(o.paid_at).getTime(),
-      margin: Number(o.total) - o.purchases.reduce((s: number, p: { amount: number }) => s + Number(p.amount), 0) - o.shipments.reduce((s: number, x: { cost: number }) => s + Number(x.cost), 0) })),
+      margin: Number(o.total) - o.purchases.reduce((s: number, p: { amount: number }) => s + Number(p.amount), 0) - o.shipments.reduce((s: number, x: { cost: number; paid_by: string }) => s + (x.paid_by === 'toko' ? Number(x.cost) : 0), 0) })),
     cash: sortCash((cash.data ?? []).map(mapCash)),
     saldo: Number(bal.data ?? 0),
     balances,

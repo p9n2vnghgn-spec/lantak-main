@@ -81,8 +81,8 @@ export function sampleData(now = Date.now()): { orders: Order[]; manualCash: Cas
       }
     }
     const tiba = evAt('TIBA_DI_KANTOR'), kirim = evAt('DIKIRIM');
-    if (tiba) o.shipments.push({ leg: 1, at: tiba, cost: between(10, 25) * 1000, account: null });
-    if (kirim) o.shipments.push({ leg: 2, at: kirim, cost: between(14, 48) * 1000, account: null });
+    if (tiba) o.shipments.push({ leg: 1, at: tiba, cost: between(10, 25) * 1000, account: null, byCustomer: false });
+    if (kirim) o.shipments.push({ leg: 2, at: kirim, cost: between(14, 48) * 1000, account: null, byCustomer: false });
     orders.push(o);
   }
 
@@ -113,7 +113,7 @@ export function sampleData(now = Date.now()): { orders: Order[]; manualCash: Cas
       if (source === 'manual') o.events.push({ status: 'DIKIRIM', at: paidAt + 864e5, by: ADMIN });
       o.events.push({ status: cancelled ? 'DIBATALKAN' : 'SELESAI', at: doneAt, by: ADMIN });
       o.purchases = items.map((it, k) => ({ id: `hp${n}-${k}`, split: [], supplier: hp(SUPPLIERS), itemId: it.id, at: paidAt, amount: (it.price - it.ujroh - roundK(it.gram * hb(28, 62) * 1000)) * it.qty, proof: H() < .8 ? 'bukti-tf-keluar.jpg' : null }));
-      if (source === 'manual') o.shipments.push({ leg: 2, at: paidAt + 864e5, cost: hb(14, 48) * 1000, account: null });
+      if (source === 'manual') o.shipments.push({ leg: 2, at: paidAt + 864e5, cost: hb(14, 48) * 1000, account: null, byCustomer: false });
       orders.push(o); n++;
     }
   }
