@@ -13,3 +13,6 @@ out/
 .vercel
 next-env.d.ts
 *.tsbuildinfo
+
+# OCR engine and models, copied from node_modules by scripts/copy-ocr.mjs
+/public/ocr

@@ -14,6 +14,8 @@ const LABELS: Record<'name' | 'phone' | 'address' | 'postal' | 'note', string> =
   note: '(?:catatan|note|notes|ket|keterangan|pesan)',
 };
 const LABEL_LINE = new RegExp(`^\\s*[-*•]?\\s*(${Object.values(LABELS).join('|')})\\s*[:=]\\s*(.*)$`, 'i');
+// Text read from a picture often loses the colon ("Atas nama Bayu", "kode pos 60241").
+const LABEL_LOOSE = new RegExp(`^\\s*[-*•]?\\s*(${Object.values(LABELS).join('|')})\\s*(?:[:=]\\s*|\\s+)(.+)$`, 'i');
 const which = (label: string) => (Object.keys(LABELS) as (keyof typeof LABELS)[]).find(k => new RegExp(`^${LABELS[k]}$`, 'i').test(label.trim()));
 
 const BRANDS: [RegExp, string][] = [[/\bantam\b/i, 'Antam'], [/\bubs\b/i, 'UBS'], [/\bemasku\b/i, 'Emasku'], [/\bgaleri\s?24\b/i, 'Galeri24'],
@@ -59,14 +61,14 @@ function itemFrom(line: string): ParsedItem | null {
   return { name: itemName(line, gram), gram, qty: qty > 0 ? qty : 1, price: parseMoney(priceTxt), goldType: /\brandom|campur\b/i.test(line) ? 'RANDOM' : 'ANYAR', raw: line.trim() };
 }
 
-export function parseWa(text: string): Parsed {
+export function parseWa(text: string, opts: { loose?: boolean } = {}): Parsed {
   const out: Parsed = { name: '', phone: '', address: '', postal: '', note: '', items: [], unread: [] };
   const lines = text.replace(/[*_~]/g, '').split(/\r?\n/);
   let inAddress = false;
   for (const raw of lines) {
     const line = raw.trim();
     if (!line) { inAddress = false; continue; }
-    const lab = line.match(LABEL_LINE);
+    const lab = line.match(opts.loose ? LABEL_LOOSE : LABEL_LINE);
     if (lab) {
       const k = which(lab[1]), v = lab[2].trim();
       inAddress = k === 'address';
@@ -77,7 +79,7 @@ export function parseWa(text: string): Parsed {
     }
     const item = itemFrom(line);
     if (item) { out.items.push(item); inAddress = false; continue; }
-    if (inAddress) { out.address = out.address ? `${out.address}, ${line}` : line; continue; } // address over several lines
+    if (inAddress) { out.address = out.address ? `${out.address.replace(/,\s*$/, '')}, ${line}` : line; continue; } // address over several lines
     out.unread.push(line);
   }
   // No phone label: take the first Indonesian mobile number anywhere.
@@ -86,7 +88,7 @@ export function parseWa(text: string): Parsed {
   // A postal code at the end of the address.
   if (!out.postal) { const m = out.address.match(/\b(\d{5})\s*$/); if (m) { out.postal = m[1]; out.address = out.address.slice(0, m.index).replace(/[,\s]+$/, ''); } }
   // A lone first line with no label is usually the name ("Bu Endang").
-  if (!out.name && out.unread.length && /^[a-z .'-]{3,40}$/i.test(out.unread[0]) && !/\d/.test(out.unread[0])) out.name = out.unread.shift()!;
+  if (!opts.loose && !out.name && out.unread.length && /^[a-z .'-]{3,40}$/i.test(out.unread[0]) && !/\d/.test(out.unread[0])) out.name = out.unread.shift()!;
   return out;
 }
 

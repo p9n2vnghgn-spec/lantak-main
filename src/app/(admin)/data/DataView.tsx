@@ -5,6 +5,7 @@ import { norm, type CustomerRec, type GoldType, type Product, type Supplier } fr
 import { rp, parseNum, gramTxt, when } from '@/lib/format';
 import { useToast } from '@/components/ui';
 import { saveCustomer, saveProduct, saveSupplier, type Result } from '@/app/actions';
+import ScreenshotReader from '@/components/ScreenshotReader';
 
 type Tab = 'barang' | 'supplier' | 'pelanggan';
 const TABS: [Tab, string, string][] = [['barang', 'Barang', 'ph-coins'], ['supplier', 'Supplier', 'ph-storefront'], ['pelanggan', 'Pelanggan', 'ph-users']];
@@ -134,6 +135,7 @@ function Customers({ list, q, demo }: { list: CustomerRec[]; q: string; demo: bo
   const set = (p: Partial<CDraft>) => setD(x => x && { ...x, ...p });
   const form = d && (
     <tr className="md-edit"><td colSpan={5}><div className="md-form">
+      <div className="md-shot"><ScreenshotReader onRead={r => set({ name: r.name || d.name, phone: r.phone || d.phone, address: r.address || d.address, postal: r.postal || d.postal })} /></div>
       <label className="field wide"><span>Nama</span><input value={d.name} onChange={e => set({ name: e.target.value })} autoFocus /></label>
       <label className="field"><span>No HP</span><input inputMode="tel" value={d.phone} placeholder="08…" onChange={e => set({ phone: e.target.value })} /></label>
       <label className="field"><span>Kode pos</span><input inputMode="numeric" maxLength={5} value={d.postal} onChange={e => set({ postal: e.target.value.replace(/\D/g, '') })} /></label>

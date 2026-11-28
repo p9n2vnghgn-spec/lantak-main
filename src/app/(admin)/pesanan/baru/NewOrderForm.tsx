@@ -1,11 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { norm, tariff, type CustomerRec, type GoldType, type Product, type TxType } from '@/lib/domain';
 import { rp, parseNum } from '@/lib/format';
 import { matchProduct, normPhone, parseWa } from '@/lib/wa';
 import { RememberBox, Suggest, useNewNames } from '@/components/master';
+import ScreenshotReader from '@/components/ScreenshotReader';
+import type { ReadContact } from '@/lib/contact';
 import { useToast } from '@/components/ui';
 import { createOrder, type NewItem } from '@/app/actions';
 
@@ -26,6 +28,7 @@ export default function NewOrderForm({ demo, products, customers }: { demo: bool
   // Customer from Data: picked from the suggestions (or matched from pasted text). The snapshot tells
   // whether the admin changed their details, so the form can offer to update Data.
   const [picked, setPicked] = useState<CustomerRec | null>(null);
+  const custCard = useRef<HTMLElement>(null);
   const [hitsOpen, setHitsOpen] = useState(false);
   const [saveCust, setSaveCust] = useState(true);
   const q = norm(cust.name), digits = cust.phone.replace(/\D/g, '');
@@ -40,6 +43,13 @@ export default function NewOrderForm({ demo, products, customers }: { demo: bool
   const custThing = picked ? (changed ? { kind: 'Perbarui pelanggan', name: picked.name } : null) : cust.name.trim() ? { kind: 'Pelanggan baru', name: cust.name.trim() } : null;
   const freshProducts = useNewNames(rows.map(r => r.name), products.map(p => p.name));
   const productNames = products.filter(p => p.active).map(p => p.name);
+  /** A screenshot was read: a known phone number brings the saved customer; otherwise the read details fill in. */
+  const fromShot = (r: ReadContact) => {
+    const known = r.phone ? customers.find(c => c.phone && normPhone(c.phone) === r.phone) : undefined;
+    if (known) { pickCustomer(known); setCust(c => ({ ...c, address: c.address || r.address, postal: c.postal || r.postal })); return; }
+    setPicked(null);
+    setCust(c => ({ name: r.name || c.name, phone: r.phone || c.phone, address: r.address || c.address, postal: r.postal || c.postal, note: c.note || r.note }));
+  };
   /** Typing or picking a known product fills its gram, type and last price. */
   const setName = (key: number, name: string) => {
     const p = products.find(x => x.active && norm(x.name) === norm(name));
@@ -119,7 +129,7 @@ export default function NewOrderForm({ demo, products, customers }: { demo: bool
         </div>
 
         <div className="col sticky">
-          <section className="card" data-tour="pelanggan">
+          <section className="card" data-tour="pelanggan" ref={custCard}>
             <div className="card-h"><h2>Pelanggan</h2>
               <div className="end"><div className="seg" role="group" aria-label="Sumber">
                 <button className={source === 'manual' ? 'on' : ''} onClick={() => setSource('manual')}>Manual</button>
@@ -127,6 +137,7 @@ export default function NewOrderForm({ demo, products, customers }: { demo: bool
               </div></div>
             </div>
             <div className="card-b nf">
+              <ScreenshotReader onRead={fromShot} pasteTarget={custCard} />
               {picked && <div className="cust-picked"><i className="ph ph-user-check" /><span>Pelanggan lama · {picked.orders} pesanan</span>
                 <button className="acc-more" onClick={() => { setPicked(null); setCust({ name: '', phone: '', address: '', postal: '', note: '' }); }}>Ganti</button></div>}
               <div className="field cust-field"><span>Nama</span>

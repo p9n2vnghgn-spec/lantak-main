@@ -101,6 +101,8 @@ const SECTIONS: Section[] = [
   { id: 'tips', title: 'Tips cepat', icon: 'ph-lightning', items: [
     { t: 'Tekan /', d: 'Langsung ke kotak cari: kode pesanan, nama, atau No HP. Tekan ? untuk membuka panduan ini.',
       v: <div className="gv-row"><kbd className="gv-kbd">/</kbd><span className="gv-fake-search"><i className="ph ph-magnifying-glass" />EMS-2611…</span></div> },
+    { t: 'Isi pelanggan dari screenshot', d: 'Di Pesanan baru atau Data master, pilih screenshot info kontak WhatsApp atau chat berisi data pelanggan. Nama, No HP, alamat, dan kode pos terbaca otomatis di perangkat Anda; gambarnya tidak dikirim ke mana pun. Selalu periksa hasilnya sebelum menyimpan.',
+      v: <div className="gv-row"><span className="btn btn-line btn-sm">Pilih screenshot</span><span className="gv-arrow">→</span><span>Bu Endang · 0812…</span></div> },
     { t: 'Tempel teks WhatsApp', d: 'Di Pesanan baru, tempel teks dengan format seperti di samping, lalu tekan Isi otomatis.',
       v: <pre className="gv-wa">{'Nama: Bu Endang\nHP: 0812 3456 7890\n- Antam 5 gr x2 @ 13.450.000'}</pre> },
     { t: 'Arahkan ke ⓘ', d: 'Ikon kecil di samping label menjelaskan cara angka itu dihitung.',

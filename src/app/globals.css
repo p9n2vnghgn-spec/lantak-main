@@ -2276,6 +2276,19 @@ a.strip-btn{text-decoration:none}
   .head .actions{flex-wrap:wrap}
 }
 
+/* ---------- Screenshot reader (customer forms) ---------- */
+.shot{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:12px;border:1.5px dashed var(--line);background:var(--surface-2);transition:border-color .2s ease,background .2s ease}
+.shot.over{border-color:var(--ink);background:var(--surface)}
+.shot.busy .shot-t b{animation:sk-pulse 1.2s ease-in-out infinite}
+.shot-thumb{width:44px;height:64px;object-fit:cover;object-position:top;border-radius:8px;box-shadow:0 0 0 1px var(--line)}
+.shot:not(:has(.shot-thumb)){grid-template-columns:1fr auto}
+.shot-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.shot-t b{font-size:var(--fs-label);font-weight:600}
+.shot-t .small{line-height:1.4}
+.md-shot{grid-column:1 / -1}
+@media (max-width:520px){.shot{grid-template-columns:auto 1fr}.shot:not(:has(.shot-thumb)){grid-template-columns:1fr}.shot > .btn{grid-column:1 / -1;justify-content:center}}
+@media (prefers-reduced-motion:reduce){.shot.busy .shot-t b{animation:none}}
+
 /* ---------- Dark-mode details the palette cannot express ---------- */
 /* The app icon is always dark, like the real home-screen icon. */
 .gv-app-ic{display:grid;place-items:center;width:52px;height:52px;border-radius:13px;background:#161616;box-shadow:0 6px 14px -6px rgba(0,0,0,.4);animation:gv-pop 2.4s var(--spring) infinite}

@@ -60,6 +60,7 @@
 .ph.ph-question:before{content:"\e3e8"}
 .ph.ph-receipt:before{content:"\e3ec"}
 .ph.ph-scales:before{content:"\e750"}
+.ph.ph-scan:before{content:"\ebb6"}
 .ph.ph-seal-check:before{content:"\e606"}
 .ph.ph-shield-check:before{content:"\e40c"}
 .ph.ph-sidebar:before{content:"\eab6"}
@@ -142,6 +143,7 @@
 .ph-fill.ph-question:before{content:"\e3e8"}
 .ph-fill.ph-receipt:before{content:"\e3ec"}
 .ph-fill.ph-scales:before{content:"\e750"}
+.ph-fill.ph-scan:before{content:"\ebb6"}
 .ph-fill.ph-seal-check:before{content:"\e606"}
 .ph-fill.ph-shield-check:before{content:"\e40c"}
 .ph-fill.ph-sidebar:before{content:"\eab6"}
