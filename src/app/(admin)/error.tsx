@@ -1,8 +1,12 @@
 'use client';
 import Link from 'next/link';
+import { useEffect } from 'react';
+import { report } from '@/components/ErrorReporter';
 
 /** Something failed while loading this page (network, Supabase, an unexpected value). Nothing was saved or lost. */
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  // Server errors are already in Catatan error (with this digest); errors in the browser are sent from here.
+  useEffect(() => { if (!error.digest) report({ message: error.message, stack: error.stack }); }, [error]);
   return (
     <div className="fallback">
       <section className="card fb-card" role="alert">

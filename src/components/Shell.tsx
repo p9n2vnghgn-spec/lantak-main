@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import ErrorReporter from './ErrorReporter';
 import { signOut } from '@/app/actions';
 import { UiProvider } from './ui';
 import { AccountsProvider } from './accounts';
@@ -192,6 +193,7 @@ export default function Shell({ children, email, waiting, demo, accounts }: { ch
           </header>
           <main className="page view-enter" key={path}>{children}</main>
           <OnboardGate email={email} />
+          {!demo && <ErrorReporter />}
           {guide && <Guide onClose={() => setGuide(false)} />}
           <button className="to-top" aria-label="Kembali ke atas" onClick={() => scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })}><i className="ph ph-caret-right" aria-hidden="true" /></button>
           <nav className={`tabbar ${tabIndex < 0 ? 'none' : ''}`} aria-label="Navigasi utama" style={{ '--i': Math.max(0, tabIndex) } as React.CSSProperties}>

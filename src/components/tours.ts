@@ -133,5 +133,6 @@ export const PAGES: Record<TourPage, TourStep[]> = {
     { sel: ['[data-tour="ops"]'], title: 'Operasional', body: 'Tenggat sourcing: berapa jam barang boleh dicari ke supplier sebelum pesanan ditandai lewat tenggat. Selisih beli-balik: selisih harga per gram saat emas pelanggan dibeli kembali.' },
     { sel: ['[data-tour="tampilan"]'], title: 'Tampilan', body: 'Ikuti sistem, Terang, atau Gelap. Berlaku langsung di perangkat ini.' },
     { sel: ['[data-tour="pratinjau"]'], title: 'Pratinjau kop', body: 'Contoh kop invoice dari data di atas, berubah saat Anda mengetik. Setelah ada perubahan, tombol Simpan muncul di bawah layar.' },
+    { sel: ['[data-tour="error"]'], title: 'Catatan error', body: 'Error yang terjadi di web: halaman gagal dimuat, simpan gagal, atau kesalahan di browser. Disimpan di database Lantak sendiri selama 90 hari. Ketuk satu baris untuk rinciannya. Kosong berarti aman.' },
   ],
 };

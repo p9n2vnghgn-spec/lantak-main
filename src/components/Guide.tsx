@@ -51,7 +51,7 @@ const SECTIONS: Section[] = [
       v: <Screen icon="ph-chart-line-up" title="Laporan Laba"><div className="gv-row"><span>Laba</span><Money v="+Rp155 rb" cls="gain" /><span className="chip fix-chip"><i className="ph ph-warning" />Perlu dilengkapi</span></div></Screen> },
     { t: 'Pembukuan Pajak', d: 'Ujroh per bulan sepanjang tahun, sisa jatah Rp500 jt bebas PPh Final, dan pajak yang harus disetor. Ganti tahun dengan tombol di kanan atas. Unduh Excel untuk pelaporan.',
       v: <Screen icon="ph-bank" title="Pembukuan Pajak"><div className="gv-col"><div className="usage"><span style={{ width: '68%' }} /></div><span className="gv-small muted">68% jatah terpakai</span></div></Screen> },
-    { t: 'Pengaturan', d: 'Rekening bisnis dan saldo awalnya, kop invoice (nama merek, WhatsApp, alamat, penanda tangan), tenggat sourcing, selisih beli-balik per gram, dan tampilan terang atau gelap. Tombol Simpan muncul setelah ada perubahan.',
+    { t: 'Pengaturan', d: 'Rekening bisnis dan saldo awalnya, kop invoice (nama merek, WhatsApp, alamat, penanda tangan), tenggat sourcing, selisih beli-balik per gram, tampilan terang atau gelap, dan Catatan error (kesalahan yang terjadi di web, disimpan 90 hari). Tombol Simpan muncul setelah ada perubahan.',
       v: <Screen icon="ph-gear-six" title="Pengaturan"><div className="gv-row"><span>Tenggat sourcing</span><span className="gv-fake-input num">24 jam</span></div></Screen> },
   ]},
   { id: 'alur', title: 'Alur pesanan', icon: 'ph-receipt', items: [

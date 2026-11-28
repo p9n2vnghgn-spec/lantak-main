@@ -12,6 +12,8 @@ export type CashSource = 'Pembayaran Pesanan' | 'Pembelian Supplier' | 'Ongkir' 
 export interface Account { id: string; name: string; last4: string | null; holder: string | null; opening: number; openingAt: number; active: boolean; sort: number }
 /** One part of a payment that arrived through (or left from) several accounts. */
 export type SplitLeg = { accountId: string; amount: number };
+/** An error kept in app_errors (Pengaturan, Catatan error). */
+export type AppErrorRow = { id: string; at: number; kind: 'server' | 'action' | 'client'; place: string | null; message: string; stack: string | null; digest: string | null; path: string | null; actor: string | null };
 export type Closing = { day: string; accountId: string; system: number; bank: number; note: string | null; by: string | null; at: number };
 // ---------- master data ----------
 export type Product = { id: string; name: string; gram: number; goldType: GoldType; lastPrice: number | null; active: boolean };

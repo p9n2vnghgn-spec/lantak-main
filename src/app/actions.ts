@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { currentAdmin, isDemo } from '@/lib/data';
+import { checkSplit, stamp } from '@/lib/money';
+import { logError } from '@/lib/errors';
 import { norm, tariff, type GoldType, type TxType, type SplitLeg, type Status } from '@/lib/domain';
 
 export type Result = { ok: true } | { ok: false; message: string };
@@ -18,16 +20,14 @@ async function audit(sb: Awaited<ReturnType<typeof supabaseServer>>, actor: stri
 }
 /** Proof files live at in|out/<id>/<file> inside the private bucket. */
 const PROOF_PATH = /^(in|out)\/[\w.-]+\/[\w.-]+$/;
-const fail = (e: unknown): Result => ({ ok: false, message: e instanceof Error ? e.message : 'Gagal menyimpan.' });
+/** A failed save: the admin sees the message, and it is kept in app_errors (Pengaturan, Catatan error). */
+async function fail(e: unknown, place: string): Promise<Result> {
+  const message = e instanceof Error ? e.message : 'Gagal menyimpan.';
+  await logError({ kind: 'action', place, message, stack: e instanceof Error ? e.stack : undefined });
+  return { ok: false, message };
+}
 const ACC_ID = /^\d+$/;
 /** Account legs for one payment: whole rupiah, positive, real account ids, adding up to the total. Empty = no accounts set up yet. */
-function checkSplit(split: SplitLeg[], total: number): string | null {
-  if (!split.length) return null;
-  for (const l of split) if (!ACC_ID.test(l.accountId) || !Number.isInteger(l.amount) || l.amount <= 0) return 'Rekening dan jumlah per rekening wajib diisi.';
-  if (new Set(split.map(l => l.accountId)).size !== split.length) return 'Satu rekening hanya boleh muncul sekali.';
-  if (split.reduce((s, l) => s + l.amount, 0) !== total) return 'Jumlah per rekening harus sama dengan totalnya.';
-  return null;
-}
 const toJson = (split: SplitLeg[]) => split.length ? split.map(l => ({ account_id: Number(l.accountId), amount: l.amount })) : null;
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
 /** Supplier ids for these names. Names not in the data yet are added only when the admin confirmed them (create). */
@@ -45,8 +45,6 @@ async function supplierIds(sb: SB, names: string[], create: string[]): Promise<M
   }
   return ids;
 }
-/** Dates from the form are local calendar days; today keeps the current time, earlier days are stamped at noon WIB. */
-const stamp = (date: string) => date === new Date().toISOString().slice(0, 10) ? new Date().toISOString() : `${date}T05:00:00Z`;
 
 // ---------- auth ----------
 /** Where to go after login: only a path on this site. Rejects //host and /\host (browsers read both as another host). */
@@ -83,7 +81,7 @@ export async function confirmPayment(orderId: string, proofPath: string | null, 
     await audit(sb, email, 'VERIFIKASI_PEMBAYARAN', `${o.code} dibayar ${o.total}${proofPath ? ' dengan bukti' : ' tanpa foto bukti'}${split.length > 1 ? `, dibagi ke ${split.length} rekening` : ''}`);
     revalidatePath('/', 'layout');
     return { ok: true };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'confirmPayment'); }
 }
 
 /** PSD-9: cancel with a required reason. Refunds are recorded by hand as a manual cash entry. */
@@ -111,7 +109,7 @@ export async function cancelOrder(orderId: string, reason: string, refund = fals
     }
     revalidatePath('/', 'layout');
     return { ok: true };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'cancelOrder'); }
 }
 
 /** PSD-4: transaction type, gold type and ujroh per piece. The locked total never changes. */
@@ -129,7 +127,7 @@ export async function saveUjroh(orderId: string, txType: TxType, items: { id: st
     await audit(sb, email, 'SET_UJROH', `${o.code}: ${txType}, ${items.length} item`);
     revalidatePath(`/pesanan/${orderId}`);
     return { ok: true };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'saveUjroh'); }
 }
 
 /** Record an uploaded proof path (the browser uploads the file to the private `proofs` bucket first). */
@@ -150,7 +148,7 @@ export async function setProof(kind: 'in' | 'out', id: string, path: string): Pr
       revalidatePath(`/pesanan/${p.order_id}`);
     }
     return { ok: true };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'setProof'); }
 }
 
 /** Short-lived link to a private proof (60 seconds). */
@@ -178,7 +176,7 @@ export async function addManualCash(entry: { type: 'IN' | 'OUT'; amount: number;
     await audit(sb, email, entry.fee ? 'BIAYA_BANK' : 'ENTRI_KAS_MANUAL', `${entry.type === 'IN' ? 'masuk' : 'keluar'} ${Math.round(entry.amount)}: ${entry.desc.trim()}`);
     revalidatePath('/', 'layout');
     return { ok: true };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'addManualCash'); }
 }
 
 /** Money moved between the business's own accounts: one entry out, one in, sharing a transfer id. Not income or spending. */
@@ -202,7 +200,7 @@ export async function addTransfer(t: { from: string; to: string; amount: number;
     await audit(sb, email, 'PINDAH_DANA', `${amount} dari ${name(t.from)} ke ${name(t.to)}${note ? `: ${note}` : ''}`);
     revalidatePath('/', 'layout');
     return { ok: true };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'addTransfer'); }
 }
 
 /** Tag an older, untagged entry with its account. The amount, date and description never change. */
@@ -217,7 +215,7 @@ export async function tagCashAccount(entryId: string, accountId: string): Promis
     await audit(sb, email, 'TANDAI_REKENING', `entri kas ${entryId} ke rekening ${accountId}`);
     revalidatePath('/', 'layout');
     return { ok: true };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'tagCashAccount'); }
 }
 
 // ---------- bank accounts ----------
@@ -240,7 +238,7 @@ export async function saveAccount(a: AccountInput): Promise<Result> {
     await audit(sb, email, a.id ? 'UBAH_REKENING' : 'TAMBAH_REKENING', `${name}${last4 ? ` ··${last4}` : ''}, saldo awal ${a.opening} per ${a.openingDate}${a.active ? '' : ', nonaktif'}`);
     revalidatePath('/', 'layout');
     return { ok: true };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'saveAccount'); }
 }
 
 /** End-of-day closing: what Lantak says and what m-banking shows, per account. Saved once per day and account. */
@@ -257,7 +255,7 @@ export async function closeDay(day: string, rows: { accountId: string; system: n
     await audit(sb, email, 'TUTUP_HARI', `${day}: ${rows.length} rekening${off.length ? `, ${off.length} selisih` : ', semua cocok'}`);
     revalidatePath('/kas');
     return { ok: true };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'closeDay'); }
 }
 
 // ---------- order creation and the status path ----------
@@ -324,7 +322,7 @@ export async function createOrder(o: NewOrder): Promise<Result & { id?: string }
     await audit(sb, email, 'BUAT_PESANAN', `${row.code} ${o.source === 'wa' ? 'dari teks WA' : 'manual'}, ${total}`);
     revalidatePath('/', 'layout');
     return { ok: true, id: String(row.id) };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'createOrder'); }
 }
 
 export type NewPurchase = { itemId: string | null; supplier: string; amount: number; split: SplitLeg[] };
@@ -353,7 +351,7 @@ export async function addPurchases(orderId: string, purchases: NewPurchase[], ne
     await audit(sb, email, 'CATAT_PEMBELIAN', `${o.code}: ${purchases.map(p => `${p.supplier.trim()} ${Math.round(p.amount)}`).join(', ')}`);
     revalidatePath('/', 'layout');
     return { ok: true };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'addPurchases'); }
 }
 
 export type Step =
@@ -413,7 +411,7 @@ export async function advanceOrder(orderId: string, step: Step): Promise<Result>
     await audit(sb, email, AUDIT[step.to], `${o.code}: ${o.status} → ${step.to}`);
     revalidatePath('/', 'layout');
     return { ok: true };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'advanceOrder'); }
 }
 
 // ---------- settings (PRD SET-1, SET-2, SET-4) ----------
@@ -437,7 +435,7 @@ export async function saveSettings(v: SettingsInput): Promise<Result> {
     await audit(sb, email, 'UPDATE_SETTINGS', `merek ${v.brand.trim()}, tenggat ${v.deadlineHours} jam`);
     revalidatePath('/', 'layout');
     return { ok: true };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'saveSettings'); }
 }
 
 // ---------- master data: products, suppliers, customers ----------
@@ -456,7 +454,7 @@ export async function saveProduct(p: ProductInput): Promise<Result> {
     await audit(sb, email, p.id ? 'UBAH_BARANG' : 'TAMBAH_BARANG', `${row.name} ${row.gram} gr${p.active ? '' : ', nonaktif'}`);
     revalidatePath('/', 'layout');
     return { ok: true };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'saveProduct'); }
 }
 
 export type SupplierInput = { id?: string; name: string; phone: string; note: string; active: boolean };
@@ -472,7 +470,7 @@ export async function saveSupplier(v: SupplierInput): Promise<Result> {
     await audit(sb, email, v.id ? 'UBAH_SUPPLIER' : 'TAMBAH_SUPPLIER', `${row.name}${v.active ? '' : ', nonaktif'}`);
     revalidatePath('/', 'layout');
     return { ok: true };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'saveSupplier'); }
 }
 
 export type CustomerInput = { id?: string; name: string; phone: string; address: string; postal: string; note: string };
@@ -491,7 +489,7 @@ export async function saveCustomer(v: CustomerInput): Promise<Result> {
     await audit(sb, email, v.id ? 'UBAH_PELANGGAN' : 'TAMBAH_PELANGGAN', row.name);
     revalidatePath('/', 'layout');
     return { ok: true };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'saveCustomer'); }
 }
 
 // ---------- import a WhatsApp "perincian order" ----------
@@ -559,5 +557,13 @@ export async function importRecap(v: ImportInput): Promise<Result & { created?: 
     await audit(sb, email, 'IMPOR_PERINCIAN', `${v.recapDate}: ${created} pesanan${failed.length ? `, ${failed.length} gagal` : ''}`);
     revalidatePath('/', 'layout');
     return failed.length && !created ? { ok: false, message: failed[0] } : { ok: true, created, failed };
-  } catch (e) { return fail(e); }
+  } catch (e) { return fail(e, 'importRecap'); }
+}
+
+// ---------- errors seen in the browser ----------
+/** A browser error (a crash on a page, an unhandled promise). Kept only when an admin is signed in (RLS). */
+export async function reportClientError(e: { message: string; stack?: string; digest?: string; path?: string }) {
+  if (isDemo() || typeof e?.message !== 'string') return;
+  const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+  await logError({ kind: 'client', place: 'browser', message: e.message, stack: str(e.stack), digest: str(e.digest), path: str(e.path) });
 }

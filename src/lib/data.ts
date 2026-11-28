@@ -3,7 +3,7 @@ import { connection } from 'next/server';
 import { cache } from 'react';
 import { supabaseServer, supabaseConfigured } from './supabase/server';
 import { sampleData, sampleAccounts } from './sample';
-import { deriveCash, sortCash, slim, taxRow, orderMargin, PAID, DASH_WINDOW_DAYS, type Order, type CashEntry, type Status, type CashSource, type DashData, type SlimOrder, type TaxRow, type Shop, type Account, type SplitLeg, type Closing, type Product, type Supplier, type CustomerRec, type PurchaseRow, DEFAULT_SHOP, accountBalances, norm } from './domain';
+import { deriveCash, sortCash, slim, taxRow, orderMargin, PAID, DASH_WINDOW_DAYS, type Order, type CashEntry, type Status, type CashSource, type DashData, type SlimOrder, type TaxRow, type Shop, type Account, type SplitLeg, type Closing, type AppErrorRow, type Product, type Supplier, type CustomerRec, type PurchaseRow, DEFAULT_SHOP, accountBalances, norm } from './domain';
 
 // Reads go through here. With Supabase keys set, data comes from Postgres under the admin's
 // session (RLS). Without keys the app runs in demo mode on deterministic sample data.
@@ -199,6 +199,15 @@ export async function loadClosings(limit = 400): Promise<Closing[]> {
   const { data, error } = await sb.from('cash_closings').select('*').order('day', { ascending: false }).limit(limit);
   if (error) throw new Error(error.message);
   return (data ?? []).map(c => ({ day: c.day, accountId: String(c.account_id), system: Number(c.system_balance), bank: Number(c.bank_balance), note: c.note, by: c.closed_by, at: new Date(c.closed_at).getTime() }));
+}
+
+/** The newest errors from the live app (Pengaturan, Catatan error). */
+export async function loadErrors(limit = 30): Promise<AppErrorRow[]> {
+  if (isDemo()) return [];
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from('app_errors').select('*').order('at', { ascending: false }).limit(limit);
+  if (error) return []; // the table is new: a page must not fail because of it
+  return (data ?? []).map(e => ({ id: String(e.id), at: new Date(e.at).getTime(), kind: e.kind, place: e.place, message: e.message, stack: e.stack, digest: e.digest, path: e.path, actor: e.actor }));
 }
 
 // ---------- master data ----------

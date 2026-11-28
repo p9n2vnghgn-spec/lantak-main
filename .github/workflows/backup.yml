@@ -1,0 +1,58 @@
+# Daily backup of the Lantak database (schema public: orders, cash, purchases, master data, settings, logs).
+# The dump is encrypted before it leaves the runner and kept 30 days as a workflow artifact of this private repo.
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL     the Session pooler connection string from Supabase (Connect → Session pooler), with the DB password
+#   BACKUP_PASSPHRASE   a long passphrase; keep a copy outside GitHub: without it a backup cannot be opened
+# Restore steps: README.md, "Backup database".
+name: Backup database
+on:
+  schedule:
+    - cron: '0 18 * * *' # 01:00 WIB
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backup
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check secrets
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASS" ]; then
+            echo "::error::Secrets SUPABASE_DB_URL and BACKUP_PASSPHRASE must be set before backups can run."
+            exit 1
+          fi
+      - name: Install pg_dump 17 (same major version as the database)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSLo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+      - name: Dump, check and encrypt
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          bin=/usr/lib/postgresql/17/bin
+          f="lantak-$(TZ=Asia/Jakarta date +%F).dump"
+          "$bin/pg_dump" "$DB_URL" --schema=public --format=custom --no-owner --no-privileges --file "$f"
+          tables=$("$bin/pg_restore" --list "$f" | grep -c 'TABLE DATA public')
+          echo "Tables with data in the dump: $tables"
+          if [ "$tables" -lt 10 ]; then echo "::error::The dump looks incomplete ($tables tables)."; exit 1; fi
+          gpg --batch --yes --pinentry-mode loopback --passphrase-file <(printf '%s' "$PASS") --symmetric --cipher-algo AES256 --output "$f.gpg" "$f"
+          rm -f "$f"
+          ls -lh "$f.gpg"
+          echo "FILE=$f.gpg" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.FILE }}
+          path: ${{ env.FILE }}
+          retention-days: 30
+          if-no-files-found: error

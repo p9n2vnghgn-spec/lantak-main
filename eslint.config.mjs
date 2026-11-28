@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // OCR engine copied from node_modules at dev/build time (scripts/copy-ocr.mjs).
+    "public/ocr/**",
   ]),
 ]);
 

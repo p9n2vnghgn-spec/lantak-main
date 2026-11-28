@@ -2,13 +2,14 @@
 import { applyTheme, originOf, useTheme, type ThemeChoice } from '@/lib/theme';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import type { Shop } from '@/lib/domain';
+import type { AppErrorRow, Shop } from '@/lib/domain';
 import { parseNum } from '@/lib/format';
 import { useToast } from '@/components/ui';
 import { saveSettings } from '@/app/actions';
 import AccountsCard from './AccountsCard';
+import ErrorsCard from './ErrorsCard';
 
-export default function SettingsForm({ shop, balances, demo }: { shop: Shop; balances: Record<string, number>; demo: boolean }) {
+export default function SettingsForm({ shop, balances, errors, demo }: { shop: Shop; balances: Record<string, number>; errors: AppErrorRow[]; demo: boolean }) {
   const router = useRouter(), toast = useToast();
   const [pending, start] = useTransition();
   const [v, setV] = useState({ ...shop });
@@ -70,6 +71,7 @@ export default function SettingsForm({ shop, balances, demo }: { shop: Shop; bal
               {waShow && <span>WhatsApp {waShow}</span>}
             </div>
           </section>
+          {!demo && <ErrorsCard errors={errors} />}
         </div>
       </div>
       {dirty && (
