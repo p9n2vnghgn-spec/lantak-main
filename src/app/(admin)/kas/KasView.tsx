@@ -1,22 +1,28 @@
 'use client';
 import Info from '@/components/Info';
 import Link from 'next/link';
-import CountUp, { rpCount, idCount } from '@/components/CountUp';
+import CountUp, { rpCount, idCount, rpSignedCount } from '@/components/CountUp';
 import { useRouter } from 'next/navigation';
 import { Fragment, useMemo, useState, useTransition } from 'react';
-import type { CashEntry, CashSource } from '@/lib/domain';
+import { accountLabel, isTransfer, type CashEntry, type CashSource, type Closing } from '@/lib/domain';
 import { rp, hm, startOfDay, monthStart, isoDate, fromIso, todayISO, parseNum } from '@/lib/format';
 import { useNow } from '@/components/time';
 import { useToast } from '@/components/ui';
 import { CalHead, downloadCsv } from '@/components/cal';
-import { addManualCash } from '@/app/actions';
+import { addManualCash, addTransfer, tagCashAccount } from '@/app/actions';
+import { AccountPick, rememberAccount, useAccounts, useActiveAccounts, useDefaultAccount } from '@/components/accounts';
+import CloseDay from './CloseDay';
 
 const SRC: Record<CashSource, { icon: string; bg: string; fg: string }> = {
   'Pembayaran Pesanan': { icon: 'ph-receipt', bg: 'var(--c-F1EFEA)', fg: 'var(--c-161616)' },
   'Pembelian Supplier': { icon: 'ph-storefront', bg: 'var(--c-E8E5DF)', fg: 'var(--c-3F3C37)' },
   'Ongkir': { icon: 'ph-truck', bg: 'var(--c-EFEDE8)', fg: 'var(--c-3F3C37)' },
   'Manual': { icon: 'ph-pencil-simple', bg: 'var(--c-E8E5DF)', fg: 'var(--c-3F3C37)' },
+  'Pindah Dana': { icon: 'ph-arrows-left-right', bg: 'var(--c-EFEDE8)', fg: 'var(--c-3F3C37)' },
+  'Biaya Bank': { icon: 'ph-percent', bg: 'var(--c-EFEDE8)', fg: 'var(--c-3F3C37)' },
 };
+type Kind = 'IN' | 'OUT' | 'MOVE' | 'FEE';
+const KINDS: [Kind, string][] = [['IN', 'Masuk'], ['OUT', 'Keluar'], ['MOVE', 'Pindah dana'], ['FEE', 'Biaya bank']];
 type Preset = 'semua' | 'hari' | '7' | '30' | 'bulan' | 'custom';
 type Row = CashEntry & { balance: number };
 
@@ -27,7 +33,7 @@ function Desc({ c }: { c: CashEntry }) {
   return <>{a}<Link href={`/pesanan/${c.ref}`}>{m[0]}</Link>{b}</>;
 }
 
-export default function KasView({ cash, admin }: { cash: CashEntry[]; admin: string }) {
+export default function KasView({ cash, admin, balances, closings }: { cash: CashEntry[]; admin: string; balances: Record<string, number>; closings: Closing[] }) {
   const now = useNow();
   const toast = useToast(), router = useRouter();
   const [pending, start] = useTransition();
@@ -37,26 +43,54 @@ export default function KasView({ cash, admin }: { cash: CashEntry[]; admin: str
   const [days, setDays] = useState(7);
   const [freshBefore, setFreshBefore] = useState(-Infinity); // entries older than this were just revealed
   const [form, setForm] = useState(false);
-  const [draft, setDraft] = useState({ type: 'OUT' as 'IN' | 'OUT', amount: 0, desc: '', date: '' });
+  const [draft, setDraft] = useState({ kind: 'OUT' as Kind, amount: 0, desc: '', date: '' });
+  // Accounts: which one a manual entry uses (null = the default), the pair for a transfer, and the account filter.
+  const accounts = useAccounts(), active = useActiveAccounts();
+  const defIn = useDefaultAccount('in'), defOut = useDefaultAccount('out');
+  const [acc, setAcc] = useState<string | null>(null);
+  const [move, setMove] = useState<{ from: string | null; to: string | null }>({ from: null, to: null });
+  const [accF, setAccF] = useState<'SEMUA' | 'NONE' | string>('SEMUA');
+  const [closing, setClosing] = useState(false);
+  const [tagging, setTagging] = useState<string | null>(null);
   const [err, setErr] = useState<{ amount?: boolean; desc?: boolean; date?: boolean }>({});
   // Bumped when the range or source changes: the summary rolls and the first rows re-enter.
   const [swap, setSwap] = useState(0);
 
   // KAS-1: running balance over every entry, never over the filtered view
   const all = useMemo<Row[]>(() => { let bal = 0; const out = cash.map(c => ({ ...c, balance: 0 })); for (let i = out.length - 1; i >= 0; i--) { bal += out[i].type === 'IN' ? out[i].amount : -out[i].amount; out[i].balance = bal; } return out; }, [cash]);
+  // Running balance inside each account, from its opening balance (only entries since its opening moment count).
+  const accRun = useMemo(() => {
+    const m = new Map<string, number>(), bal = new Map(accounts.map(a => [a.id, a.opening]));
+    const byId = new Map(accounts.map(a => [a.id, a]));
+    for (let i = cash.length - 1; i >= 0; i--) {
+      const c = cash[i], a = c.account ? byId.get(c.account) : undefined;
+      if (!a || c.at < a.openingAt) continue;
+      const v = bal.get(a.id)! + (c.type === 'IN' ? c.amount : -c.amount);
+      bal.set(a.id, v); m.set(c.id, v);
+    }
+    return m;
+  }, [cash, accounts]);
+  const firstOpen = accounts.length ? Math.min(...accounts.map(a => a.openingAt)) : Infinity;
   if (now === null) return <div className="head"><div><h1>Buku Kas</h1><p>Menyiapkan…</p></div></div>;
 
   const s0 = startOfDay(now);
   const [a, b] = ({ hari: [s0, Infinity], '7': [s0 - 6 * 864e5, Infinity], '30': [s0 - 29 * 864e5, Infinity], bulan: [monthStart(), Infinity],
     custom: [from ? fromIso(from) : -Infinity, to ? fromIso(to) + 864e5 : Infinity], semua: [-Infinity, Infinity] } as Record<Preset, number[]>)[preset];
-  const rows = all.filter(c => c.at >= a && c.at < b && (source === 'SEMUA' || c.source === source));
+  const rows = all.filter(c => c.at >= a && c.at < b && (source === 'SEMUA' || c.source === source)
+    && (accF === 'SEMUA' || (accF === 'NONE' ? !c.account && c.at >= firstOpen : c.account === accF)));
   const ms = monthStart(), saldo = all.length ? all[0].balance : 0;
   const sumIf = (l: Row[], f: (c: Row) => boolean) => l.filter(f).reduce((s, c) => s + c.amount, 0);
-  const inM = sumIf(all, c => c.type === 'IN' && c.at >= ms), outM = sumIf(all, c => c.type === 'OUT' && c.at >= ms);
-  const fIn = sumIf(rows, c => c.type === 'IN'), fOut = sumIf(rows, c => c.type === 'OUT');
+  // Moving money between own accounts is neither income nor spending, except inside one account's view.
+  const counts = (c: Row) => accF !== 'SEMUA' && accF !== 'NONE' ? true : !isTransfer(c);
+  const inM = sumIf(all, c => c.type === 'IN' && c.at >= ms && !isTransfer(c)), outM = sumIf(all, c => c.type === 'OUT' && c.at >= ms && !isTransfer(c));
+  const fIn = sumIf(rows, c => c.type === 'IN' && counts(c)), fOut = sumIf(rows, c => c.type === 'OUT' && counts(c));
+  const untagged = all.filter(c => !c.account && c.at >= firstOpen).length;
+  const accTotal = active.reduce((t, x) => t + (balances[x.id] ?? x.opening), 0);
+  const oneAcc = accF !== 'SEMUA' && accF !== 'NONE' ? accounts.find(x => x.id === accF) : undefined;
+  const pickAcc = (v: string) => { setAccF(v); setDays(7); setFreshBefore(-Infinity); setSwap(n => n + 1); };
   const monthName = new Date(now).toLocaleDateString('id-ID', { month: 'long' });
   const byDay = new Map<number, { in: number; out: number }>();
-  rows.forEach(c => { const k = startOfDay(c.at); const v = byDay.get(k) || { in: 0, out: 0 }; v[c.type === 'IN' ? 'in' : 'out'] += c.amount; byDay.set(k, v); });
+  rows.forEach(c => { if (!counts(c)) return; const k = startOfDay(c.at); const v = byDay.get(k) || { in: 0, out: 0 }; v[c.type === 'IN' ? 'in' : 'out'] += c.amount; byDay.set(k, v); });
   // Show whole days, newest first: 7 days, then 7 more per click. Totals and CSV still use every row.
   const dayList = [...new Set(rows.map(c => startOfDay(c.at)))];
   const cutoff = dayList[Math.min(days, dayList.length) - 1] ?? 0;
@@ -65,24 +99,37 @@ export default function KasView({ cash, admin }: { cash: CashEntry[]; admin: str
 
   const pickPreset = (p: Preset) => { if (p === preset) return; setPreset(p); setFrom(''); setTo(''); setDays(7); setFreshBefore(-Infinity); setSwap(n => n + 1); };
   const setRange = (f: string, t: string) => { if (f && t && f > t) [f, t] = [t, f]; setFrom(f); setTo(t); setPreset(f || t ? 'custom' : 'semua'); setDays(7); setFreshBefore(-Infinity); setSwap(n => n + 1); };
-  const openForm = (desc = '') => { setForm(desc ? true : !form); setDraft({ type: 'OUT', amount: 0, desc, date: todayISO() }); setErr({}); };
+  const openForm = (desc = '', kind: Kind = 'OUT') => { setForm(desc || kind !== 'OUT' ? true : !form); setClosing(false); setDraft({ kind, amount: 0, desc, date: todayISO() }); setErr({}); setAcc(null); setMove({ from: null, to: null }); };
+  const hasAcc = active.length > 0;
+  const entryAcc = acc ?? (draft.kind === 'IN' ? defIn : defOut);
+  const moveFrom = move.from ?? defOut, moveTo = move.to ?? active.find(x => x.id !== moveFrom)?.id ?? '';
   const save = () => {
-    const e = { amount: !(draft.amount > 0), desc: !draft.desc.trim(), date: !draft.date };
+    const isMove = draft.kind === 'MOVE';
+    const e = { amount: !(draft.amount > 0), desc: !isMove && !draft.desc.trim(), date: !draft.date };
     setErr(e);
     if (e.amount || e.desc || e.date) { toast(e.amount ? 'Jumlah harus lebih dari 0.' : e.desc ? 'Deskripsi wajib diisi.' : 'Tanggal wajib diisi.', 'ph-warning'); return; }
+    if (isMove && moveFrom === moveTo) { toast('Rekening asal dan tujuan harus berbeda.', 'ph-warning'); return; }
     start(async () => {
-      const r = await addManualCash({ type: draft.type, amount: draft.amount, desc: draft.desc.trim(), date: draft.date });
+      const r = isMove ? await addTransfer({ from: moveFrom, to: moveTo, amount: draft.amount, date: draft.date, desc: draft.desc })
+        : await addManualCash({ type: draft.kind === 'IN' ? 'IN' : 'OUT', amount: draft.amount, desc: draft.desc.trim(), date: draft.date, accountId: hasAcc ? entryAcc : null, fee: draft.kind === 'FEE' });
       if (!r.ok) { toast(r.message, 'ph-warning'); return; }
-      toast(`Entri manual ${draft.type === 'IN' ? 'masuk' : 'keluar'} ${rp(draft.amount)} dicatat.`, 'ph-check-circle', 'ENTRI_KAS_MANUAL');
+      if (isMove) { rememberAccount('out', moveFrom); toast(`Pindah dana ${rp(draft.amount)} dicatat.`, 'ph-arrows-left-right', 'PINDAH_DANA'); }
+      else { if (hasAcc) rememberAccount(draft.kind === 'IN' ? 'in' : 'out', entryAcc); toast(`${draft.kind === 'FEE' ? 'Biaya bank' : `Entri manual ${draft.kind === 'IN' ? 'masuk' : 'keluar'}`} ${rp(draft.amount)} dicatat.`, 'ph-check-circle', draft.kind === 'FEE' ? 'BIAYA_BANK' : 'ENTRI_KAS_MANUAL'); }
       setForm(false); router.refresh();
     });
   };
+  const tag = (entry: string, account: string) => start(async () => {
+    const r = await tagCashAccount(entry, account);
+    if (!r.ok) { toast(r.message, 'ph-warning'); return; }
+    setTagging(null); toast('Rekening entri ditandai.', 'ph-bank', 'TANDAI_REKENING'); router.refresh();
+  });
+  const accOf = (id: string | null) => { const x = id ? accounts.find(y => y.id === id) : undefined; return x ? accountLabel(x) : null; };
   const exportCsv = () => {
     // KAS-6: follows the active filter
     const fmt = (t: number) => new Date(t).toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '');
     const name = `Buku-Kas-Lantak-${todayISO()}.csv`;
-    downloadCsv(name, ['Tanggal dan Waktu', 'Tipe', 'Sumber Dana', 'Deskripsi', 'Mutasi', 'Saldo Berjalan'],
-      rows.map(c => [fmt(c.at), c.type === 'IN' ? 'Masuk' : 'Keluar', c.source, c.desc, (c.type === 'IN' ? '' : '-') + c.amount, c.balance]));
+    downloadCsv(name, ['Tanggal dan Waktu', 'Tipe', 'Sumber Dana', 'Rekening', 'Deskripsi', 'Mutasi', oneAcc ? `Saldo ${oneAcc.name}` : 'Saldo Berjalan'],
+      rows.map(c => [fmt(c.at), c.type === 'IN' ? 'Masuk' : 'Keluar', c.source, accOf(c.account) ?? '', c.desc, (c.type === 'IN' ? '' : '-') + c.amount, oneAcc ? accRun.get(c.id) ?? '' : c.balance]));
     toast(`${name} diunduh (${rows.length.toLocaleString('id-ID')} entri)`, 'ph-file-csv');
   };
 
@@ -93,30 +140,53 @@ export default function KasView({ cash, admin }: { cash: CashEntry[]; admin: str
         <div className="actions">
           <button className="btn btn-line" onClick={exportCsv}><i className="ph ph-file-csv" />Ekspor CSV</button>
           <button className="btn btn-line" onClick={() => openForm('Refund ')}><i className="ph ph-arrow-counter-clockwise" />Catat refund</button>
+          {hasAcc && <button className="btn btn-line" aria-expanded={closing} onClick={() => { setClosing(!closing); setForm(false); }}><i className="ph ph-seal-check" />Tutup hari</button>}
           <button className="btn btn-primary" aria-expanded={form} onClick={() => openForm()}><i className={`ph ph-${form ? 'x' : 'plus'}`} />{form ? 'Tutup formulir' : 'Entri manual'}</button>
         </div>
       </div>
 
       <div className="strip kas-strip">
-        <div><span className="k"><i className="ph ph-wallet" style={{ color: 'var(--accent)' }} />Saldo saat ini</span><span className={`v num ${saldo < 0 ? 'neg' : ''}`}><span className={`hl ${saldo < 0 ? 'red' : ''}`}><CountUp value={saldo} format={rpCount} /></span></span></div>
+        <div><span className="k"><i className="ph ph-wallet" style={{ color: 'var(--accent)' }} />{hasAcc ? <>Saldo buku kas<Info>Dari seluruh entri sejak awal, termasuk yang dicatat sebelum ada rekening. Uang yang benar-benar ada di bank terlihat di kartu rekening.</Info></> : 'Saldo saat ini'}</span><span className={`v num ${saldo < 0 ? 'neg' : ''}`}><span className={`hl ${saldo < 0 ? 'red' : ''}`}><CountUp value={saldo} format={rpCount} /></span></span></div>
         <div><span className="k"><i className="ph ph-arrow-down-left" style={{ color: 'var(--c-161616)' }} />Total masuk {monthName}</span><span className="v num in-t">+<CountUp value={inM} format={rpCount} /></span></div>
         <div><span className="k"><i className="ph ph-arrow-up-right" style={{ color: 'var(--ink-3)' }} />Total keluar {monthName}</span><span className="v num out-t">−<CountUp value={outM} format={rpCount} /></span></div>
       </div>
 
+      {hasAcc && (
+        <div className="acc-strip" role="group" aria-label="Saldo per rekening">
+          {active.map(x => (
+            <button key={x.id} className={`acc-card ${accF === x.id ? 'on' : ''}`} aria-pressed={accF === x.id} onClick={() => pickAcc(accF === x.id ? 'SEMUA' : x.id)} title={`Tampilkan hanya ${accountLabel(x)}`}>
+              <span className="k"><i className="ph ph-bank" />{accountLabel(x)}</span>
+              <CountUp className={`v num ${(balances[x.id] ?? 0) < 0 ? 'loss' : ''}`} value={balances[x.id] ?? x.opening} format={rpSignedCount} intro={false} />
+            </button>
+          ))}
+          <div className="acc-card total"><span className="k">Total di rekening</span><CountUp className={`v num ${accTotal < 0 ? 'loss' : ''}`} value={accTotal} format={rpSignedCount} intro={false} /></div>
+          {untagged > 0 && <button className={`chip fix-chip acc-untag ${accF === 'NONE' ? 'on' : ''}`} aria-pressed={accF === 'NONE'} onClick={() => pickAcc(accF === 'NONE' ? 'SEMUA' : 'NONE')}><i className="ph ph-warning" />Belum ditandai rekening <span className="c">{untagged}</span></button>}
+        </div>
+      )}
+
+      {closing && <CloseDay accounts={accounts} cash={cash} closings={closings} now={now} onClose={() => setClosing(false)} />}
+
       {form && (
         <section className="card kform">
-          <div className="card-h"><h2>Entri manual</h2><span className="sub">atas nama {admin}</span></div>
+          <div className="card-h"><h2>{draft.kind === 'MOVE' ? 'Pindah dana' : draft.kind === 'FEE' ? 'Biaya bank' : 'Entri manual'}</h2><span className="sub">atas nama {admin}</span></div>
+          <div className="kform-kind"><div className="seg" role="group" aria-label="Jenis entri">
+            {KINDS.filter(([k]) => hasAcc || k === 'IN' || k === 'OUT').map(([k, l]) => <button key={k} className={draft.kind === k ? `on ${k === 'IN' ? 'in' : 'out'}` : ''}
+              onClick={() => setDraft({ ...draft, kind: k, desc: k === 'FEE' && !draft.desc ? 'Biaya transfer antar bank' : draft.desc })}>{l}</button>)}</div>
+            {draft.kind === 'MOVE' && <span className="hint"><i className="ph ph-info" />Bukan pemasukan atau pengeluaran: tidak mengubah total masuk, keluar, laba, atau pajak.</span>}</div>
+          {hasAcc && <div className="kform-acc">
+            {draft.kind === 'MOVE' ? <>
+              <AccountPick label="Dari rekening" value={moveFrom} onChange={id => setMove(m => ({ ...m, from: id }))} />
+              <AccountPick label="Ke rekening" value={moveTo} onChange={id => setMove(m => ({ ...m, to: id }))} />
+            </> : <AccountPick label={draft.kind === 'IN' ? 'Masuk ke rekening' : 'Keluar dari rekening'} value={entryAcc} onChange={setAcc} />}
+          </div>}
           <div className="grid">
-            <div className="field"><span>Jenis</span><div className="seg" role="group" aria-label="Jenis entri">
-              <button className={draft.type === 'IN' ? 'on in' : ''} onClick={() => setDraft({ ...draft, type: 'IN' })}>Masuk</button>
-              <button className={draft.type === 'OUT' ? 'on out' : ''} onClick={() => setDraft({ ...draft, type: 'OUT' })}>Keluar</button></div></div>
             <label className={`field ${err.amount ? 'err' : ''}`}><span>Jumlah</span><span className="money"><em>Rp</em><input inputMode="numeric" placeholder="0" value={draft.amount ? draft.amount.toLocaleString('id-ID') : ''} onChange={e => setDraft({ ...draft, amount: parseNum(e.target.value) })} /></span></label>
             <label className={`field ${err.date ? 'err' : ''}`}><span>Tanggal</span><input type="date" max={isoDate(now)} value={draft.date} onChange={e => setDraft({ ...draft, date: e.target.value })} /></label>
-            <label className={`field wide ${err.desc ? 'err' : ''}`}><span>Deskripsi</span><input maxLength={160} placeholder="mis. Refund pesanan ke pelanggan" value={draft.desc} onChange={e => setDraft({ ...draft, desc: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') save(); }} /></label>
+            <label className={`field wide ${err.desc ? 'err' : ''}`}><span>{draft.kind === 'MOVE' ? 'Catatan (opsional)' : 'Deskripsi'}</span><input maxLength={160} placeholder={draft.kind === 'MOVE' ? 'mis. Untuk bayar supplier besok' : 'mis. Refund pesanan ke pelanggan'} value={draft.desc} onChange={e => setDraft({ ...draft, desc: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') save(); }} /></label>
           </div>
           <div className="kform-foot">
             <span className="hint"><i className="ph ph-lock-simple" />Tidak bisa diubah setelah disimpan</span>
-            <span style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}><button className="btn btn-ghost btn-sm" onClick={() => setForm(false)}>Batal</button><button className="btn btn-primary btn-sm" disabled={pending} onClick={save}><i className="ph ph-floppy-disk" />{pending ? 'Menyimpan…' : 'Simpan entri'}</button></span>
+            <span style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}><button className="btn btn-ghost btn-sm" onClick={() => setForm(false)}>Batal</button><button className="btn btn-primary btn-sm" disabled={pending} onClick={save}><i className="ph ph-floppy-disk" />{pending ? 'Menyimpan…' : draft.kind === 'MOVE' ? 'Simpan pindah dana' : 'Simpan entri'}</button></span>
           </div>
         </section>
       )}
@@ -133,12 +203,17 @@ export default function KasView({ cash, admin }: { cash: CashEntry[]; admin: str
           <option value="SEMUA">Semua sumber</option>
           {(Object.keys(SRC) as CashSource[]).map(s => <option key={s}>{s}</option>)}
         </select>
+        {accounts.length > 0 && <select className="sel" aria-label="Rekening" value={accF} onChange={e => pickAcc(e.target.value)}>
+          <option value="SEMUA">Semua rekening</option>
+          {accounts.map(x => <option key={x.id} value={x.id}>{accountLabel(x)}</option>)}
+          <option value="NONE">Belum ditandai</option>
+        </select>}
         <div className="ksum"><span><b><CountUp value={rows.length} format={idCount} intro={false} /></b> entri</span><span>Masuk <b className="in-t">+<CountUp value={fIn} format={rpCount} intro={false} /></b></span><span>Keluar <b className="out-t">−<CountUp value={fOut} format={rpCount} intro={false} /></b></span></div>
       </div>
 
       <div className="table-wrap">
         <table className="ledger">
-          <thead><tr><th>Tanggal dan waktu</th><th>Sumber dana</th><th>Deskripsi</th><th className="r">Masuk</th><th className="r">Keluar</th><th className="r">Saldo berjalan<Info>Dihitung dari semua entri, tidak ikut filter. Entri tidak bisa diubah atau dihapus: koreksi dan refund dicatat sebagai entri baru.</Info></th></tr></thead>
+          <thead><tr><th>Tanggal dan waktu</th><th>Sumber dana</th><th>Deskripsi</th><th className="r">Masuk</th><th className="r">Keluar</th><th className="r">{oneAcc ? `Saldo ${oneAcc.name}` : 'Saldo berjalan'}<Info>{oneAcc ? `Saldo rekening ini dari saldo awalnya per tanggal mulai.` : 'Dihitung dari semua entri, tidak ikut filter.'} Entri tidak bisa diubah atau dihapus: koreksi dan refund dicatat sebagai entri baru.</Info></th></tr></thead>
           <tbody key={swap}>
             {shown.length === 0 && <tr><td colSpan={6}><div className="empty"><i className="ph ph-tray" />Tidak ada entri pada rentang dan sumber ini.</div></td></tr>}
             {shown.map((c, i) => {
@@ -149,12 +224,19 @@ export default function KasView({ cash, admin }: { cash: CashEntry[]; admin: str
                   {head && <tr className={`day-h ${fresh ? 'fresh' : sw ? 'swap' : ''}`} style={fi}><td colSpan={6}><CalHead t={day} now={now} /><span className="dsum">{s.in ? <span className="in-t">+{rp(s.in)}</span> : ''}{s.in && s.out ? ' · ' : ''}{s.out ? <span className="out-t">−{rp(s.out)}</span> : ''}</span></td></tr>}
                   <tr className={fresh ? 'fresh' : sw ? 'swap' : ''} style={fi}>
                     <td className="c-time when small num">{hm(c.at)}</td>
-                    <td className="c-src"><span className="src-tag" style={{ background: st.bg, color: st.fg }}><i className={`ph ${st.icon}`} />{c.source}</span></td>
-                    <td className="c-desc"><div className="ds"><Desc c={c} /></div>{c.source === 'Manual' && <div className="by">{c.by}</div>}</td>
+                    <td className="c-src"><span className="src-tag" style={{ background: st.bg, color: st.fg }}><i className={`ph ${st.icon}`} />{c.source}</span>
+                      {c.account ? <span className="acc-tag"><i className="ph ph-bank" />{accOf(c.account)}</span>
+                        : hasAcc && c.at >= firstOpen && (tagging === c.id
+                          ? <select className="sel acc-tagsel" autoFocus aria-label="Pilih rekening" defaultValue="" disabled={pending} onBlur={() => setTagging(null)} onChange={e => e.target.value && tag(c.id, e.target.value)}>
+                              <option value="" disabled>Pilih rekening…</option>
+                              {active.filter(x => x.openingAt <= c.at).map(x => <option key={x.id} value={x.id}>{accountLabel(x)}</option>)}</select>
+                          : <button className="acc-tagbtn" onClick={() => setTagging(c.id)}><i className="ph ph-plus" />Rekening</button>)}</td>
+                    <td className="c-desc"><div className="ds"><Desc c={c} /></div>{['Manual', 'Pindah Dana', 'Biaya Bank'].includes(c.source) && <div className="by">{c.by}</div>}</td>
                     {c.type === 'IN'
                       ? <><td className="c-in r num in-v">+{rp(c.amount)}</td><td className="r empty-amt"><span className="dash">—</span></td></>
                       : <><td className="r empty-amt"><span className="dash">—</span></td><td className="c-out r num out-v">−{rp(c.amount)}</td></>}
-                    <td className={`c-bal r num bal ${c.balance < 0 ? 'loss' : ''}`}>{c.balance < 0 ? '−' + rp(-c.balance) : rp(c.balance)}</td>
+                    {(() => { const v = oneAcc ? accRun.get(c.id) : c.balance; return v === undefined ? <td className="c-bal r num bal muted">—</td>
+                      : <td className={`c-bal r num bal ${v < 0 ? 'loss' : ''}`}>{v < 0 ? '−' + rp(-v) : rp(v)}</td>; })()}
                   </tr>
                 </Fragment>
               );

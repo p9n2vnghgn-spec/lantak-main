@@ -8,6 +8,7 @@
 .ph.ph-arrow-line-up:before{content:"\e066"}
 .ph.ph-arrow-right:before{content:"\e06c"}
 .ph.ph-arrow-up-right:before{content:"\e092"}
+.ph.ph-arrows-left-right:before{content:"\e0a0"}
 .ph.ph-bank:before{content:"\e0b4"}
 .ph.ph-book-open:before{content:"\e0e6"}
 .ph.ph-buildings:before{content:"\e102"}
@@ -32,6 +33,7 @@
 .ph.ph-floppy-disk:before{content:"\e248"}
 .ph.ph-gauge:before{content:"\e628"}
 .ph.ph-gear-six:before{content:"\e272"}
+.ph.ph-git-fork:before{content:"\e27e"}
 .ph.ph-hourglass-high:before{content:"\e2b4"}
 .ph.ph-hourglass-medium:before{content:"\e2b8"}
 .ph.ph-house:before{content:"\e2c2"}
@@ -48,6 +50,7 @@
 .ph.ph-package:before{content:"\e390"}
 .ph.ph-palette:before{content:"\e6c8"}
 .ph.ph-pencil-simple:before{content:"\e3b4"}
+.ph.ph-percent:before{content:"\e3b6"}
 .ph.ph-play:before{content:"\e3d0"}
 .ph.ph-plus:before{content:"\e3d4"}
 .ph.ph-prohibit:before{content:"\e3de"}
@@ -80,6 +83,7 @@
 .ph-fill.ph-arrow-line-up:before{content:"\e066"}
 .ph-fill.ph-arrow-right:before{content:"\e06c"}
 .ph-fill.ph-arrow-up-right:before{content:"\e092"}
+.ph-fill.ph-arrows-left-right:before{content:"\e0a0"}
 .ph-fill.ph-bank:before{content:"\e0b4"}
 .ph-fill.ph-book-open:before{content:"\e0e6"}
 .ph-fill.ph-buildings:before{content:"\e102"}
@@ -104,6 +108,7 @@
 .ph-fill.ph-floppy-disk:before{content:"\e248"}
 .ph-fill.ph-gauge:before{content:"\e628"}
 .ph-fill.ph-gear-six:before{content:"\e272"}
+.ph-fill.ph-git-fork:before{content:"\e27e"}
 .ph-fill.ph-hourglass-high:before{content:"\e2b4"}
 .ph-fill.ph-hourglass-medium:before{content:"\e2b8"}
 .ph-fill.ph-house:before{content:"\e2c2"}
@@ -120,6 +125,7 @@
 .ph-fill.ph-package:before{content:"\e390"}
 .ph-fill.ph-palette:before{content:"\e6c8"}
 .ph-fill.ph-pencil-simple:before{content:"\e3b4"}
+.ph-fill.ph-percent:before{content:"\e3b6"}
 .ph-fill.ph-play:before{content:"\e3d0"}
 .ph-fill.ph-plus:before{content:"\e3d4"}
 .ph-fill.ph-prohibit:before{content:"\e3de"}

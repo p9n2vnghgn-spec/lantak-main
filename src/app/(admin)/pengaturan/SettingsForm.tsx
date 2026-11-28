@@ -6,8 +6,9 @@ import type { Shop } from '@/lib/domain';
 import { parseNum } from '@/lib/format';
 import { useToast } from '@/components/ui';
 import { saveSettings } from '@/app/actions';
+import AccountsCard from './AccountsCard';
 
-export default function SettingsForm({ shop, demo }: { shop: Shop; demo: boolean }) {
+export default function SettingsForm({ shop, balances, demo }: { shop: Shop; balances: Record<string, number>; demo: boolean }) {
   const router = useRouter(), toast = useToast();
   const [pending, start] = useTransition();
   const [v, setV] = useState({ ...shop });
@@ -46,6 +47,7 @@ export default function SettingsForm({ shop, demo }: { shop: Shop; demo: boolean
               <label className="field"><span>Telepon pengirim</span><input inputMode="tel" value={v.senderPhone} onChange={e => set('senderPhone', e.target.value)} /></label>
             </div>
           </section>
+          <AccountsCard balances={balances} demo={demo} />
         </div>
         <div className="col">
           <section className="card" data-tour="ops">

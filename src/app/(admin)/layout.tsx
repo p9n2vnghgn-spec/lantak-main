@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import Shell from '@/components/Shell';
-import { countWaiting, currentAdmin, isDemo } from '@/lib/data';
+import { countWaiting, currentAdmin, isDemo, loadAccounts } from '@/lib/data';
 
 // Every admin page is per-user and dynamic (session + live data), so pages may block on data.
 export const instant = false;
@@ -25,6 +25,6 @@ async function Gate({ children }: { children: React.ReactNode }) {
       </main>
     );
   }
-  const waiting = await countWaiting();
-  return <Shell email={me.email} waiting={waiting} demo={isDemo()}>{children}</Shell>;
+  const [waiting, accounts] = await Promise.all([countWaiting(), loadAccounts()]);
+  return <Shell email={me.email} waiting={waiting} demo={isDemo()} accounts={accounts}>{children}</Shell>;
 }

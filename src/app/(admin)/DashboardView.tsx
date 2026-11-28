@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
-import CountUp, { shortIn } from '@/components/CountUp';
+import CountUp, { shortIn, rpSignedCount } from '@/components/CountUp';
 import { Fragment, useMemo, useState } from 'react';
-import { type CashEntry, type DashData, type SlimOrder } from '@/lib/domain';
-import { MONTHS, rp, rpShort, rpSigned, tone, startOfDay, monthStart, when, ago } from '@/lib/format';
+import { accountLabel, isTransfer, type CashEntry, type DashData, type SlimOrder } from '@/lib/domain';
+import { useActiveAccounts } from '@/components/accounts';
+import { MONTHS, rp, rpShort, rpSigned, tone, startOfDay, monthStart, when, ago, rpMinus } from '@/lib/format';
 import { useNow } from '@/components/time';
 
 function dayBuckets(n: number, now: number) {
@@ -31,6 +32,8 @@ function Delta({ cur, prev }: { cur: number; prev: number }) {
 type Act = { at: number; icon: string; tone?: 'IN' | 'OUT'; t: string; s: string; href: string; src?: string; amt?: number; codes: string[]; n?: number; sum?: number };
 
 function compute({ orders, margins, cash, saldo }: DashData, now: number) {
+  // Moving money between own accounts is not money in or out of the business.
+  cash = cash.filter(c => !isTransfer(c));
   const recent = orders.slice(0, 100), ms = monthStart(), prev = prevPeriod(now);
   const isOmzet = (c: CashEntry) => c.type === 'IN' && c.source === 'Pembayaran Pesanan';
   const sum = (f: (c: CashEntry) => boolean) => cash.filter(f).reduce((s, c) => s + c.amount, 0);
@@ -53,6 +56,7 @@ export default function DashboardView({ data, demo }: { data: DashData; demo: bo
   const now = useNow();
   const [asTable, setAsTable] = useState(false);
   const D = useMemo(() => now === null ? null : compute(data, now), [data, now]);
+  const accs = useActiveAccounts(), accTotal = accs.reduce((t, a) => t + (data.balances[a.id] ?? a.opening), 0);
   if (!D || now === null) return <div className="head"><div><h1>Dashboard</h1><p>Menyiapkan…</p></div></div>;
 
   const nd = new Date(now);
@@ -93,11 +97,19 @@ export default function DashboardView({ data, demo }: { data: DashData; demo: bo
       </div></div>
 
       <div className={`dash ${groups.length ? '' : 'no-attn'}`}>
-        <Link className="card kpi hero" href="/kas" title={rp(D.saldo)}>
-          <div className="k">Saldo kas<i className="ph ph-arrow-up-right go" /></div>
-          <div className={`v num ${D.saldo < 0 ? 'loss' : ''}`}><CountUp value={D.saldo} format={shortIn(D.saldo)} /></div>
-          <div className="foot">{D.saldo < 0 ? 'Kas minus, periksa Buku Kas' : 'Uang yang ada sekarang'}</div>
-        </Link>
+        {accs.length ? (
+          <Link className="card kpi hero" href="/kas" title={rp(accTotal)}>
+            <div className="k">Saldo di rekening<i className="ph ph-arrow-up-right go" /></div>
+            <div className={`v num hero-full ${accTotal < 0 ? 'loss' : ''}`}><CountUp value={accTotal} format={rpSignedCount} /></div>
+            <ul className="hero-acc">{accs.map(a => { const v = data.balances[a.id] ?? a.opening; return <li key={a.id}><span>{accountLabel(a)}</span><b className={`num ${v < 0 ? 'loss' : ''}`}>{rpMinus(v)}</b></li>; })}</ul>
+          </Link>
+        ) : (
+          <Link className="card kpi hero" href="/kas" title={rp(D.saldo)}>
+            <div className="k">Saldo kas<i className="ph ph-arrow-up-right go" /></div>
+            <div className={`v num ${D.saldo < 0 ? 'loss' : ''}`}><CountUp value={D.saldo} format={shortIn(D.saldo)} /></div>
+            <div className="foot">{D.saldo < 0 ? 'Kas minus, periksa Buku Kas' : 'Uang yang ada sekarang'}</div>
+          </Link>
+        )}
         <div className="card kpi" title={rp(D.margin)}>
           <div className="k">Laba bulan ini</div>
           <div className={`v num ${tone(D.margin)}`}><CountUp value={D.margin} format={shortIn(D.margin)} /></div>

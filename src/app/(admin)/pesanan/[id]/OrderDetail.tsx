@@ -11,6 +11,7 @@ import { useAsk, useToast } from '@/components/ui';
 import { supabaseBrowser } from '@/lib/supabase/browser';
 import { advanceOrder, cancelOrder, confirmPayment, proofUrl, saveUjroh, setProof, type Result, type Step } from '@/app/actions';
 import NextStep from './NextStep';
+import { AccountSplit, NO_SPLIT, legsOf, rememberAccount, useAccountName, useActiveAccounts, useDefaultAccount, type SplitState } from '@/components/accounts';
 import { loadMotion, reducedMotion } from '@/lib/motion';
 
 type Draft = { txType: TxType; items: Record<string, { goldType: GoldType; ujroh: number }> };
@@ -32,6 +33,10 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
   const [pending, start] = useTransition();
   const [d, setD] = useState<Draft>(() => freshDraft(o));
   const [file, setFile] = useState<File | null>(null);
+  // Which account(s) the transfer arrived in. One account by default; split when the customer paid in parts.
+  const [paySplit, setPaySplit] = useState<SplitState>(NO_SPLIT);
+  const hasAcc = useActiveAccounts().length > 0, defIn = useDefaultAccount('in'), accName = useAccountName();
+  const payLegs = legsOf(paySplit, o.total, defIn, hasAcc);
   const [preview, setPreview] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   // Set by the payment action just before the page refreshes into the paid state (this component remounts).
@@ -103,8 +108,13 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
     if (!f) return;
     setFile(f); setPreview(f.type.startsWith('image/') ? URL.createObjectURL(f) : null);
   };
-  const pay = (withProof: boolean) => run(`Pembayaran ${o.code} dikonfirmasi. Kas masuk ${rp(o.total)} tercatat.`, 'ph-check-circle', 'VERIFIKASI_PEMBAYARAN',
-    async () => confirmPayment(o.id, withProof && file && !demo ? await upload('in', o.id, file) : null), () => { sessionStorage.setItem('lantak.justpaid', o.id); setJustPaid(true); setFile(null); });
+  const pay = (withProof: boolean) => {
+    if (typeof payLegs === 'string') { toast(payLegs, 'ph-warning'); return; }
+    const legs = payLegs;
+    run(`Pembayaran ${o.code} dikonfirmasi. Kas masuk ${rp(o.total)} tercatat${legs.length > 1 ? ` di ${legs.length} rekening` : legs.length ? ` di ${accName(legs[0].accountId)}` : ''}.`, 'ph-check-circle', 'VERIFIKASI_PEMBAYARAN',
+      async () => confirmPayment(o.id, withProof && file && !demo ? await upload('in', o.id, file) : null, legs),
+      () => { if (legs[0]) rememberAccount('in', legs[0].accountId); sessionStorage.setItem('lantak.justpaid', o.id); setJustPaid(true); setFile(null); });
+  };
 
   async function payNoProof() {
     const ok = await ask({ icon: 'ph-warning', title: 'Konfirmasi, bukti menyusul?', body: 'Pesanan ditandai Dibayar sekarang. Pastikan dana sudah masuk ke rekening. Unggah buktinya nanti dari kartu Total; sampai saat itu Bukti TF masuk tercatat "Tidak" di pembukuan pajak.', confirm: 'Ya, konfirmasi' });
@@ -117,7 +127,7 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
   async function cancel() {
     const res = await ask({ icon: 'ph-x-circle', tone: 'red', title: `Batalkan ${o.code}?`, danger: true, input: 'Alasan pembatalan', confirm: 'Batalkan pesanan',
       body: paid ? `Pesanan sudah dibayar ${rp(o.total)}. Kembalikan dana ke pelanggan lewat transfer seperti biasa.` : 'Alasan wajib diisi dan akan tersimpan di pesanan.',
-      ...(paid ? { check: `Catat refund ${rp(o.total)} sebagai kas keluar` } : {}) });
+      ...(paid ? { check: `Catat refund ${rp(o.total)} sebagai kas keluar${o.paySplit.length ? ` dari ${o.paySplit.map(l => accName(l.accountId) ?? 'rekening').join(' + ')}` : ''}` } : {}) });
     const reason = typeof res === 'string' ? res : typeof res === 'object' ? res.text : '';
     const refund = typeof res === 'object' && res.checked;
     if (reason) run(refund ? `${o.code} dibatalkan. Refund ${rp(o.total)} tercatat di Buku Kas.` : `${o.code} dibatalkan.`, 'ph-prohibit', 'BATALKAN_PESANAN', () => cancelOrder(o.id, reason, refund));
@@ -200,6 +210,7 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
                   <span><b>{file ? file.name : 'Unggah foto atau PDF bukti transfer'}</b><br /><span className="small muted">{file ? `${(file.size / 1024).toFixed(0)} KB · siap diunggah` : 'Tarik file ke sini atau klik untuk memilih.'}</span></span>
                   <input ref={proofPick} type="file" accept="image/*,application/pdf" hidden onChange={e => pick(e.target.files?.[0])} />
                 </label>
+                <AccountSplit dir="in" label="Masuk ke rekening" total={o.total} value={paySplit} onChange={setPaySplit} />
                 <div className="pay-row">
                   <button className="btn btn-primary" disabled={pending} onClick={() => file ? pay(true) : proofPick.current?.click()}>{pending ? 'Menyimpan…' : file ? 'Konfirmasi dengan bukti' : 'Pilih bukti transfer'}</button>
                   <button className="btn btn-line" disabled={pending} onClick={payNoProof}>Bukti menyusul</button>
@@ -263,7 +274,8 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
               {o.purchases.length ? o.purchases.map(p => (
                 <div className="po" key={p.id}>
                   <span className="doc"><span className="ic" style={{ width: 32, height: 32 }}><i className="ph ph-storefront" /></span></span>
-                  <div><div className="sup">{p.supplier}</div><div className="small muted">{p.itemId ? o.items.find(i => i.id === p.itemId)?.name : 'Pembelian dari Sourcing'}</div></div>
+                  <div><div className="sup">{p.supplier}</div><div className="small muted">{p.itemId ? o.items.find(i => i.id === p.itemId)?.name : 'Pembelian dari Sourcing'}</div>
+                    {p.split.length > 0 && <div className="acc-from">{p.split.map(l => <span className="acc-tag" key={l.accountId}><i className="ph ph-bank" />{accName(l.accountId) ?? 'Rekening'}{p.split.length > 1 && <b className="num">{rp(l.amount)}</b>}</span>)}</div>}</div>
                   <div className="end"><span className="num">{rp(p.amount)}</span>
                     {p.proof ? <button className="tag" style={{ background: 'var(--c-E7F2EA)', color: 'var(--c-22603B)', border: 0, cursor: 'pointer' }} onClick={() => view(p.proof!)}><i className="ph ph-check" />Ada</button>
                       : <button className="btn btn-line btn-sm" disabled={pending} onClick={() => { outTarget.current = p.id; pickOut.current?.click(); }}><i className="ph ph-upload-simple" />Unggah bukti</button>}
@@ -305,6 +317,7 @@ export default function OrderDetail({ order: o, shop, focusPay, demo }: { order:
                 <dl className="kv">
                   <dt>Dibayar</dt><dd>{o.paidAt && now !== null ? full(o.paidAt) : '—'}</dd>
                   <dt>Diverifikasi</dt><dd>{o.verifiedBy || '—'}</dd>
+                  {o.paySplit.length > 0 && <><dt>Masuk ke</dt><dd className="acc-from">{o.paySplit.map(l => <span className="acc-tag" key={l.accountId}><i className="ph ph-bank" />{accName(l.accountId) ?? 'Rekening'}{o.paySplit.length > 1 && <b className="num">{rp(l.amount)}</b>}</span>)}</dd></>}
                   <dt>Bukti bayar</dt><dd>{o.proof ? <button className="code-link" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }} onClick={() => view(o.proof!)}>{o.proof.split('/').pop()}</button>
                     : <button className="btn btn-line btn-sm" disabled={pending} onClick={() => pickIn.current?.click()}><i className="ph ph-upload-simple" />Unggah bukti</button>}</dd>
                 </dl>

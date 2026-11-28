@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { currentAdmin, isDemo } from '@/lib/data';
-import type { GoldType, TxType } from '@/lib/domain';
+import type { GoldType, TxType, SplitLeg } from '@/lib/domain';
 
 export type Result = { ok: true } | { ok: false; message: string };
 const DEMO: Result = { ok: false, message: 'Mode demo: hubungkan Supabase untuk menyimpan perubahan.' };
@@ -19,6 +19,18 @@ async function audit(sb: Awaited<ReturnType<typeof supabaseServer>>, actor: stri
 /** Proof files live at in|out/<id>/<file> inside the private bucket. */
 const PROOF_PATH = /^(in|out)\/[\w.-]+\/[\w.-]+$/;
 const fail = (e: unknown): Result => ({ ok: false, message: e instanceof Error ? e.message : 'Gagal menyimpan.' });
+const ACC_ID = /^\d+$/;
+/** Account legs for one payment: whole rupiah, positive, real account ids, adding up to the total. Empty = no accounts set up yet. */
+function checkSplit(split: SplitLeg[], total: number): string | null {
+  if (!split.length) return null;
+  for (const l of split) if (!ACC_ID.test(l.accountId) || !Number.isInteger(l.amount) || l.amount <= 0) return 'Rekening dan jumlah per rekening wajib diisi.';
+  if (new Set(split.map(l => l.accountId)).size !== split.length) return 'Satu rekening hanya boleh muncul sekali.';
+  if (split.reduce((s, l) => s + l.amount, 0) !== total) return 'Jumlah per rekening harus sama dengan totalnya.';
+  return null;
+}
+const toJson = (split: SplitLeg[]) => split.length ? split.map(l => ({ account_id: Number(l.accountId), amount: l.amount })) : null;
+/** Dates from the form are local calendar days; today keeps the current time, earlier days are stamped at noon WIB. */
+const stamp = (date: string) => date === new Date().toISOString().slice(0, 10) ? new Date().toISOString() : `${date}T05:00:00Z`;
 
 // ---------- auth ----------
 /** Where to go after login: only a path on this site. Rejects //host and /\host (browsers read both as another host). */
@@ -39,15 +51,20 @@ export async function signOut() {
 
 // ---------- orders ----------
 /** PSD-2: mark paid (with or without proof). The status trigger writes history and the cash-in entry. */
-export async function confirmPayment(orderId: string, proofPath: string | null): Promise<Result> {
+export async function confirmPayment(orderId: string, proofPath: string | null, split: SplitLeg[] = []): Promise<Result> {
   if (isDemo()) return DEMO;
   if (proofPath !== null && !PROOF_PATH.test(proofPath)) return { ok: false, message: 'Lokasi berkas tidak valid.' };
   try {
     const { sb, email } = await adminClient();
-    const { data: o, error } = await sb.from('orders').update({ status: 'DIBAYAR', paid_at: new Date().toISOString(), verified_by: email, payment_proof: proofPath })
+    const { data: cur, error: e0 } = await sb.from('orders').select('total').eq('id', orderId).single();
+    if (e0) throw new Error(e0.message);
+    const bad = checkSplit(split, Number(cur.total));
+    if (bad) return { ok: false, message: bad };
+    // The status trigger writes one cash-in entry per account in pay_split.
+    const { data: o, error } = await sb.from('orders').update({ status: 'DIBAYAR', paid_at: new Date().toISOString(), verified_by: email, payment_proof: proofPath, pay_split: toJson(split) })
       .eq('id', orderId).eq('status', 'MENUNGGU_PEMBAYARAN').select('code, total').single();
     if (error) throw new Error(error.message);
-    await audit(sb, email, 'VERIFIKASI_PEMBAYARAN', `${o.code} dibayar ${o.total}${proofPath ? ' dengan bukti' : ' tanpa foto bukti'}`);
+    await audit(sb, email, 'VERIFIKASI_PEMBAYARAN', `${o.code} dibayar ${o.total}${proofPath ? ' dengan bukti' : ' tanpa foto bukti'}${split.length > 1 ? `, dibagi ke ${split.length} rekening` : ''}`);
     revalidatePath('/', 'layout');
     return { ok: true };
   } catch (e) { return fail(e); }
@@ -64,8 +81,15 @@ export async function cancelOrder(orderId: string, reason: string, refund = fals
     if (error) throw new Error(error.message);
     await audit(sb, email, 'BATALKAN_PESANAN', `${o.code}: ${reason.trim()}`);
     // Keep the cash book honest: a refund of a paid order goes out as a manual cash entry tied to the order.
+    // The refund leaves from the same accounts the payment came in through, in the same amounts.
     if (refund && o.paid_at) {
-      const { error: e2 } = await sb.from('cash_transactions').insert({ type: 'OUT', source: 'Manual', amount: o.total, description: `Refund ${o.code} ke pelanggan`, order_id: o.id, created_by: email });
+      const { data: ins } = await sb.from('cash_transactions').select('amount, account_id').eq('order_id', o.id).eq('source', 'Pembayaran Pesanan').eq('type', 'IN');
+      const legs = (ins ?? []).filter(x => x.account_id);
+      const rows = legs.length && legs.reduce((t, x) => t + Number(x.amount), 0) === Number(o.total)
+        ? legs.map((x, k) => ({ type: 'OUT', source: 'Manual', amount: Number(x.amount), account_id: x.account_id, order_id: o.id, created_by: email,
+          description: `Refund ${o.code} ke pelanggan${legs.length > 1 ? ` · bagian ${k + 1} dari ${legs.length}` : ''}` }))
+        : [{ type: 'OUT', source: 'Manual', amount: o.total, description: `Refund ${o.code} ke pelanggan`, order_id: o.id, created_by: email }];
+      const { error: e2 } = await sb.from('cash_transactions').insert(rows);
       if (e2) throw new Error(`Pesanan dibatalkan, tetapi refund gagal dicatat: ${e2.message}. Catat manual di Buku Kas.`);
       await audit(sb, email, 'ENTRI_KAS_MANUAL', `Refund ${o.code} ${o.total}`);
     }
@@ -123,18 +147,98 @@ export async function proofUrl(path: string): Promise<string | null> {
 
 // ---------- cash ----------
 /** KAS-4: manual entry. Never editable or deletable afterwards (RLS allows insert of source 'Manual' only). */
-export async function addManualCash(entry: { type: 'IN' | 'OUT'; amount: number; desc: string; date: string }): Promise<Result> {
+export async function addManualCash(entry: { type: 'IN' | 'OUT'; amount: number; desc: string; date: string; accountId?: string | null; fee?: boolean }): Promise<Result> {
   if (isDemo()) return DEMO;
   if (!(entry.amount > 0)) return { ok: false, message: 'Jumlah harus lebih dari 0.' };
   if (!entry.desc.trim()) return { ok: false, message: 'Deskripsi wajib diisi.' };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) return { ok: false, message: 'Tanggal wajib diisi.' };
+  if (entry.accountId && !ACC_ID.test(entry.accountId)) return { ok: false, message: 'Rekening tidak valid.' };
+  if (entry.fee && (entry.type !== 'OUT' || !entry.accountId)) return { ok: false, message: 'Biaya bank harus keluar dari satu rekening.' };
   try {
     const { sb, email } = await adminClient();
-    const today = new Date().toISOString().slice(0, 10);
-    const at = entry.date === today ? new Date().toISOString() : `${entry.date}T05:00:00Z`;
-    const { error } = await sb.from('cash_transactions').insert({ type: entry.type, source: 'Manual', amount: Math.round(entry.amount), description: entry.desc.trim(), created_by: email, created_at: at });
+    const { error } = await sb.from('cash_transactions').insert({ type: entry.type, source: entry.fee ? 'Biaya Bank' : 'Manual', amount: Math.round(entry.amount), description: entry.desc.trim(),
+      created_by: email, created_at: stamp(entry.date), account_id: entry.accountId ? Number(entry.accountId) : null });
     if (error) throw new Error(error.message);
-    await audit(sb, email, 'ENTRI_KAS_MANUAL', `${entry.type === 'IN' ? 'masuk' : 'keluar'} ${Math.round(entry.amount)}: ${entry.desc.trim()}`);
+    await audit(sb, email, entry.fee ? 'BIAYA_BANK' : 'ENTRI_KAS_MANUAL', `${entry.type === 'IN' ? 'masuk' : 'keluar'} ${Math.round(entry.amount)}: ${entry.desc.trim()}`);
+    revalidatePath('/', 'layout');
+    return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/** Money moved between the business's own accounts: one entry out, one in, sharing a transfer id. Not income or spending. */
+export async function addTransfer(t: { from: string; to: string; amount: number; date: string; desc: string }): Promise<Result> {
+  if (isDemo()) return DEMO;
+  if (!ACC_ID.test(t.from) || !ACC_ID.test(t.to)) return { ok: false, message: 'Pilih rekening asal dan tujuan.' };
+  if (t.from === t.to) return { ok: false, message: 'Rekening asal dan tujuan harus berbeda.' };
+  if (!(t.amount > 0)) return { ok: false, message: 'Jumlah harus lebih dari 0.' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t.date)) return { ok: false, message: 'Tanggal wajib diisi.' };
+  try {
+    const { sb, email } = await adminClient();
+    const { data: acc, error: e0 } = await sb.from('bank_accounts').select('id, name').in('id', [Number(t.from), Number(t.to)]);
+    if (e0) throw new Error(e0.message);
+    const name = (id: string) => acc?.find(a => String(a.id) === id)?.name ?? 'rekening';
+    const id = crypto.randomUUID(), at = stamp(t.date), amount = Math.round(t.amount), note = t.desc.trim();
+    const { error } = await sb.from('cash_transactions').insert([
+      { type: 'OUT', source: 'Pindah Dana', amount, account_id: Number(t.from), transfer_id: id, created_by: email, created_at: at, description: note || `Pindah dana ke ${name(t.to)}` },
+      { type: 'IN', source: 'Pindah Dana', amount, account_id: Number(t.to), transfer_id: id, created_by: email, created_at: at, description: note || `Pindah dana dari ${name(t.from)}` },
+    ]);
+    if (error) throw new Error(error.message);
+    await audit(sb, email, 'PINDAH_DANA', `${amount} dari ${name(t.from)} ke ${name(t.to)}${note ? `: ${note}` : ''}`);
+    revalidatePath('/', 'layout');
+    return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/** Tag an older, untagged entry with its account. The amount, date and description never change. */
+export async function tagCashAccount(entryId: string, accountId: string): Promise<Result> {
+  if (isDemo()) return DEMO;
+  if (!ACC_ID.test(entryId) || !ACC_ID.test(accountId)) return { ok: false, message: 'Data tidak valid.' };
+  try {
+    const { sb, email } = await adminClient();
+    const { data, error } = await sb.rpc('set_cash_account', { p_id: Number(entryId), p_account: Number(accountId) });
+    if (error) throw new Error(error.message);
+    if (!data) return { ok: false, message: 'Entri ini sudah punya rekening.' };
+    await audit(sb, email, 'TANDAI_REKENING', `entri kas ${entryId} ke rekening ${accountId}`);
+    revalidatePath('/', 'layout');
+    return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+// ---------- bank accounts ----------
+export type AccountInput = { id?: string; name: string; last4: string; holder: string; opening: number; openingDate: string; active: boolean; sort: number };
+
+export async function saveAccount(a: AccountInput): Promise<Result> {
+  if (isDemo()) return DEMO;
+  const name = a.name.trim(), last4 = a.last4.replace(/\D/g, '');
+  if (!name) return { ok: false, message: 'Nama bank wajib diisi.' };
+  if (last4 && last4.length !== 4) return { ok: false, message: 'Isi 4 digit terakhir nomor rekening saja.' };
+  if (!Number.isInteger(a.opening)) return { ok: false, message: 'Saldo awal tidak valid.' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(a.openingDate)) return { ok: false, message: 'Tanggal mulai wajib diisi.' };
+  if (a.id && !ACC_ID.test(a.id)) return { ok: false, message: 'Rekening tidak valid.' };
+  try {
+    const { sb, email } = await adminClient();
+    // Start of that calendar day in WIB, so every entry of the day counts.
+    const row = { name, last4: last4 || null, holder: a.holder.trim() || null, opening_balance: a.opening, opening_at: `${a.openingDate}T00:00:00+07:00`, active: a.active, sort: a.sort };
+    const { error } = a.id ? await sb.from('bank_accounts').update(row).eq('id', Number(a.id)) : await sb.from('bank_accounts').insert(row);
+    if (error) throw new Error(error.message);
+    await audit(sb, email, a.id ? 'UBAH_REKENING' : 'TAMBAH_REKENING', `${name}${last4 ? ` ··${last4}` : ''}, saldo awal ${a.opening} per ${a.openingDate}${a.active ? '' : ', nonaktif'}`);
+    revalidatePath('/', 'layout');
+    return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/** End-of-day closing: what Lantak says and what m-banking shows, per account. Saved once per day and account. */
+export async function closeDay(day: string, rows: { accountId: string; system: number; bank: number; note: string }[]): Promise<Result> {
+  if (isDemo()) return DEMO;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { ok: false, message: 'Tanggal tidak valid.' };
+  if (!rows.length) return { ok: false, message: 'Isi saldo minimal satu rekening.' };
+  for (const x of rows) if (!ACC_ID.test(x.accountId) || !Number.isInteger(x.system) || !Number.isInteger(x.bank)) return { ok: false, message: 'Saldo tidak valid.' };
+  try {
+    const { sb, email } = await adminClient();
+    const { error } = await sb.from('cash_closings').insert(rows.map(x => ({ day, account_id: Number(x.accountId), system_balance: x.system, bank_balance: x.bank, note: x.note.trim() || null, closed_by: email })));
+    if (error) throw new Error(error.code === '23505' ? 'Hari ini sudah ditutup untuk rekening tersebut.' : error.message);
+    const off = rows.filter(x => x.bank !== x.system);
+    await audit(sb, email, 'TUTUP_HARI', `${day}: ${rows.length} rekening${off.length ? `, ${off.length} selisih` : ', semua cocok'}`);
     revalidatePath('/kas');
     return { ok: true };
   } catch (e) { return fail(e); }
@@ -185,9 +289,9 @@ export async function createOrder(o: NewOrder): Promise<Result & { id?: string }
 
 export type Step =
   | { to: 'SOURCING' }
-  | { to: 'DIBELI'; purchases: { itemId: string | null; supplier: string; amount: number }[] }
-  | { to: 'TIBA_DI_KANTOR'; courier: string; tracking: string; cost: number }
-  | { to: 'DIKIRIM'; courier: string; tracking: string; cost: number }
+  | { to: 'DIBELI'; purchases: { itemId: string | null; supplier: string; amount: number; split: SplitLeg[] }[] }
+  | { to: 'TIBA_DI_KANTOR'; courier: string; tracking: string; cost: number; accountId: string | null }
+  | { to: 'DIKIRIM'; courier: string; tracking: string; cost: number; accountId: string | null }
   | { to: 'SELESAI' };
 
 // Allowed moves. WhatsApp orders go straight from paid to done.
@@ -217,14 +321,21 @@ export async function advanceOrder(orderId: string, step: Step): Promise<Result>
     }
     if (step.to === 'DIBELI') {
       if (!step.purchases.length) return { ok: false, message: 'Catat minimal satu pembelian.' };
-      for (const p of step.purchases) if (!p.supplier.trim() || !(p.amount > 0)) return { ok: false, message: 'Supplier dan nominal pembelian wajib diisi.' };
-      const { error: e } = await sb.from('purchases').insert(step.purchases.map(p => ({ order_id: o.id, order_item_id: p.itemId ? Number(p.itemId) : null, supplier: p.supplier.trim(), amount: Math.round(p.amount), created_by: email })));
+      for (const p of step.purchases) {
+        if (!p.supplier.trim() || !(p.amount > 0)) return { ok: false, message: 'Supplier dan nominal pembelian wajib diisi.' };
+        const bad = checkSplit(p.split ?? [], Math.round(p.amount));
+        if (bad) return { ok: false, message: bad };
+      }
+      // The purchase trigger writes one cash-out entry per account in pay_split.
+      const { error: e } = await sb.from('purchases').insert(step.purchases.map(p => ({ order_id: o.id, order_item_id: p.itemId ? Number(p.itemId) : null, supplier: p.supplier.trim(), amount: Math.round(p.amount), created_by: email, pay_split: toJson(p.split ?? []) })));
       if (e) throw new Error(e.message);
     }
     if (step.to === 'TIBA_DI_KANTOR' || step.to === 'DIKIRIM') {
       if (step.to === 'DIKIRIM' && (!step.courier.trim() || !step.tracking.trim())) return { ok: false, message: 'Kurir dan nomor resi wajib diisi.' };
       if (!(step.cost >= 0)) return { ok: false, message: 'Ongkir tidak valid.' };
-      const { error: e } = await sb.from('shipments').upsert({ order_id: o.id, leg: step.to === 'DIKIRIM' ? 2 : 1, courier: step.courier.trim() || null, tracking: step.tracking.trim() || null, cost: Math.round(step.cost) }, { onConflict: 'order_id,leg' });
+      if (step.accountId && !ACC_ID.test(step.accountId)) return { ok: false, message: 'Rekening tidak valid.' };
+      const { error: e } = await sb.from('shipments').upsert({ order_id: o.id, leg: step.to === 'DIKIRIM' ? 2 : 1, courier: step.courier.trim() || null, tracking: step.tracking.trim() || null, cost: Math.round(step.cost),
+        account_id: step.accountId ? Number(step.accountId) : null }, { onConflict: 'order_id,leg' });
       if (e) throw new Error(e.message);
     }
     const { error: e3 } = await sb.from('orders').update(patch).eq('id', o.id).eq('status', o.status);

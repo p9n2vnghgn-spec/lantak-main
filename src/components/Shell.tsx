@@ -4,6 +4,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { signOut } from '@/app/actions';
 import { UiProvider } from './ui';
+import { AccountsProvider } from './accounts';
+import type { Account } from '@/lib/domain';
 import { motionNow, preloadMotion, reducedMotion } from '@/lib/motion';
 import { useDocTitle, useNow, useStoredFlag } from './time';
 import { applyTheme, originOf, useTheme } from '@/lib/theme';
@@ -64,7 +66,7 @@ function useSegSlide() {
   }, []);
 }
 
-export default function Shell({ children, email, waiting, demo }: { children: ReactNode; email: string; waiting: number; demo: boolean }) {
+export default function Shell({ children, email, waiting, demo, accounts }: { children: ReactNode; email: string; waiting: number; demo: boolean; accounts: Account[] }) {
   const path = usePathname();
   useScrollMarks();
   useSegSlide();
@@ -137,7 +139,7 @@ export default function Shell({ children, email, waiting, demo }: { children: Re
   const crumb = path === '/pesanan/baru' ? 'Pesanan baru' : path.startsWith('/pesanan/') ? (/^EMS-/.test(head) ? head : '…') : null;
 
   return (
-    <UiProvider>
+    <UiProvider><AccountsProvider accounts={accounts}>
       <div className={`app ${collapsed ? 'collapsed' : ''} ${open ? 'open' : ''}`}>
         <aside className="side" aria-label="Menu admin">
           <div className="side-tile brand">
@@ -199,7 +201,7 @@ export default function Shell({ children, email, waiting, demo }: { children: Re
           </nav>
         </div>
       </div>
-    </UiProvider>
+    </AccountsProvider></UiProvider>
   );
 }
 

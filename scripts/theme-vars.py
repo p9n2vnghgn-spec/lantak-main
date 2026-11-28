@@ -31,7 +31,7 @@ def sub(m):
 css_p = pathlib.Path('src/app/globals.css')
 css = css_p.read_text()
 start = css.find('/* ---------- Theme palette')
-if start != -1: css = css[:start]                      # drop an earlier generated block
+if start != -1: css = css[:start].rstrip('\n') + '\n'   # drop an earlier generated block (and the blank line before it)
 # the hand-written dark-mode block keeps its literal colours
 cut = css.find('/* ---------- Dark-mode details'); body, keep = (css[:cut], css[cut:]) if cut != -1 else (css, '')
 body = HEX.sub(sub, body)
@@ -41,7 +41,7 @@ css = body + keep
 used |= set(re.findall(r'var\(--c-([0-9A-F]{6})\)', body))  # colours themed on an earlier run
 
 # every semantic token declared on :root, re-declared under .inv so invoices stay light in dark mode
-tokens = dict(re.findall(r'(--[a-z][\w-]*):([^;}]+)', ''.join(re.findall(r':root\{([^}]*)\}', css))))
+tokens = dict(re.findall(r'(--[a-z][\w-]*):([^;}]+)', ';'.join(re.findall(r':root\{([^}]*)\}', css))))
 
 for f in glob.glob('src/**/*.tsx', recursive=True) + ['src/lib/domain.ts']:
     if '/invoice/' in f or f.endswith('layout.tsx'): continue  # invoices stay light; meta theme-color needs literals

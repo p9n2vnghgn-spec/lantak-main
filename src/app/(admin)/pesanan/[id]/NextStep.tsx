@@ -4,6 +4,8 @@ import { needsSourcing, type Order } from '@/lib/domain';
 import { rp, parseNum } from '@/lib/format';
 import { useNow } from '@/components/time';
 import type { Step } from '@/app/actions';
+import type { SplitLeg } from '@/lib/domain';
+import { AccountPick, AccountSplit, NO_SPLIT, legsOf, rememberAccount, useActiveAccounts, useDefaultAccount, type SplitState } from '@/components/accounts';
 
 type Props = { order: Order; pending: boolean; held: string | null; onStep: (label: string, audit: string, step: Step) => void; onFinish: () => void };
 
@@ -15,6 +17,16 @@ export default function NextStep({ order: o, pending: busy, held, onStep, onFini
   const toBuy = o.items.filter(i => i.needsSourcing);
   const [buys, setBuys] = useState(() => toBuy.map(i => ({ itemId: i.id, supplier: '', amount: 0 })));
   const [ship, setShip] = useState({ courier: '', tracking: '', cost: 0 });
+  // Which account paid: per purchase (possibly split across accounts), and one account for shipping.
+  const [splits, setSplits] = useState<SplitState[]>(() => toBuy.map(() => NO_SPLIT));
+  const [shipAcc, setShipAcc] = useState<string | null>(null);
+  const hasAcc = useActiveAccounts().length > 0;
+  const defOut = useDefaultAccount('out');
+  const shipAccount = hasAcc && ship.cost > 0 ? shipAcc ?? defOut : null;
+  const sendShip = (label: string, audit: string, to: 'TIBA_DI_KANTOR' | 'DIKIRIM') => {
+    if (shipAccount) rememberAccount('out', shipAccount);
+    onStep(label, audit, { to, ...ship, accountId: shipAccount });
+  };
 
   const head = (title: string, sub: string) => <div className="card-h"><i className="ph ph-arrow-bend-down-right ns-ic" /><h2>{title}</h2><span className="sub">{sub}</span></div>;
 
@@ -32,7 +44,9 @@ export default function NextStep({ order: o, pending: busy, held, onStep, onFini
 
   if (o.status === 'SOURCING') {
     const left = o.sourcingDeadline && now !== null ? o.sourcingDeadline - now : null;
-    const ok = buys.every(b => b.supplier.trim() && b.amount > 0);
+    const legs = buys.map((b, k) => legsOf(splits[k], b.amount, defOut, hasAcc));
+    const legErr = legs.find((l): l is string => typeof l === 'string');
+    const ok = buys.every(b => b.supplier.trim() && b.amount > 0) && !legErr;
     return (
       <section className="card ns">{head('Langkah berikutnya: catat pembelian', left === null ? '' : left > 0 ? `tenggat ${Math.floor(left / 36e5)} jam ${Math.floor(left % 36e5 / 6e4)} mnt lagi` : 'lewat tenggat')}
         <div className="card-b ns-b">
@@ -41,10 +55,14 @@ export default function NextStep({ order: o, pending: busy, held, onStep, onFini
               <div className="ns-item"><b>{it.name}</b><span className="muted"> × {it.qty}</span></div>
               <label className="field"><span>Supplier</span><input value={buys[k].supplier} placeholder="Toko Mas Sinar" onChange={e => setBuys(bs => bs.map((b, j) => j === k ? { ...b, supplier: e.target.value } : b))} /></label>
               <label className="field"><span>Dibayar ke supplier</span><span className="money"><em>Rp</em><input inputMode="numeric" value={buys[k].amount ? buys[k].amount.toLocaleString('id-ID') : ''} placeholder="0" onChange={e => setBuys(bs => bs.map((b, j) => j === k ? { ...b, amount: parseNum(e.target.value) } : b))} /></span></label>
+              <AccountSplit dir="out" label="Dibayar dari" total={buys[k].amount} value={splits[k]} onChange={v => setSplits(ss => ss.map((x, j) => j === k ? v : x))} />
             </div>
           ))}
-          <div className="ns-foot"><span className="hint"><i className="ph ph-lightning" />Kas keluar {rp(buys.reduce((s, b) => s + b.amount, 0))} tercatat otomatis.</span>
-            <button className="btn btn-primary" disabled={pending || !ok} onClick={() => onStep('Pembelian dicatat. Kas keluar tercatat.', 'CATAT_PEMBELIAN', { to: 'DIBELI', purchases: buys })}><i className="ph ph-storefront" />Tandai dibeli</button></div>
+          <div className="ns-foot"><span className="hint"><i className={`ph ${legErr && buys.every(b => b.amount > 0) ? 'ph-warning' : 'ph-lightning'}`} />{legErr && buys.every(b => b.amount > 0) ? legErr : `Kas keluar ${rp(buys.reduce((s, b) => s + b.amount, 0))} tercatat otomatis.`}</span>
+            <button className="btn btn-primary" disabled={pending || !ok} onClick={() => {
+              const first = (legs[0] as SplitLeg[])[0]; if (first) rememberAccount('out', first.accountId);
+              onStep('Pembelian dicatat. Kas keluar tercatat.', 'CATAT_PEMBELIAN', { to: 'DIBELI', purchases: buys.map((b, k) => ({ ...b, split: legs[k] as SplitLeg[] })) });
+            }}><i className="ph ph-storefront" />Tandai dibeli</button></div>
         </div>
       </section>);
   }
@@ -56,6 +74,7 @@ export default function NextStep({ order: o, pending: busy, held, onStep, onFini
         <label className="field"><span>No resi{leg === 1 ? ' (opsional)' : ''}</span><input value={ship.tracking} onChange={e => setShip({ ...ship, tracking: e.target.value })} /></label>
         <label className="field"><span>Ongkir</span><span className="money"><em>Rp</em><input inputMode="numeric" value={ship.cost ? ship.cost.toLocaleString('id-ID') : ''} placeholder="0" onChange={e => setShip({ ...ship, cost: parseNum(e.target.value) })} /></span></label>
       </div>
+      {ship.cost > 0 && <AccountPick label="Ongkir dibayar dari" value={shipAccount ?? ''} onChange={setShipAcc} />}
       <span className="hint"><i className="ph ph-lightning" />{ship.cost ? `Kas keluar ${rp(ship.cost)} tercatat otomatis.` : 'Ongkir 0 tidak mencatat kas keluar.'}</span>
     </>
   );
@@ -63,14 +82,14 @@ export default function NextStep({ order: o, pending: busy, held, onStep, onFini
   if (o.status === 'DIBELI') return (
     <section className="card ns">{head('Langkah berikutnya: barang tiba', 'Leg 1, supplier ke kantor')}
       <div className="card-b ns-b">{shipForm(1)}
-        <div className="ns-foot"><span /><button className="btn btn-primary" disabled={pending} onClick={() => onStep('Barang tiba di kantor.', 'BARANG_TIBA', { to: 'TIBA_DI_KANTOR', ...ship })}><i className="ph ph-buildings" />Tandai tiba di kantor</button></div>
+        <div className="ns-foot"><span /><button className="btn btn-primary" disabled={pending} onClick={() => sendShip('Barang tiba di kantor.', 'BARANG_TIBA', 'TIBA_DI_KANTOR')}><i className="ph ph-buildings" />Tandai tiba di kantor</button></div>
       </div>
     </section>);
 
   if ((o.status === 'DIBAYAR' && !src) || o.status === 'TIBA_DI_KANTOR') return (
     <section className="card ns">{head('Langkah berikutnya: kirim', 'Leg 2, kantor ke pelanggan')}
       <div className="card-b ns-b">{shipForm(2)}
-        <div className="ns-foot"><span /><button className="btn btn-primary" disabled={pending || !ship.courier.trim() || !ship.tracking.trim()} onClick={() => onStep('Pesanan dikirim.', 'KIRIM_PESANAN', { to: 'DIKIRIM', ...ship })}><i className="ph ph-truck" />Tandai dikirim</button></div>
+        <div className="ns-foot"><span /><button className="btn btn-primary" disabled={pending || !ship.courier.trim() || !ship.tracking.trim()} onClick={() => sendShip('Pesanan dikirim.', 'KIRIM_PESANAN', 'DIKIRIM')}><i className="ph ph-truck" />Tandai dikirim</button></div>
       </div>
     </section>);
 

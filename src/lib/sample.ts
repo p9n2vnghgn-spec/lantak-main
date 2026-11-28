@@ -1,6 +1,6 @@
 // Deterministic sample data, ported from the prototype. Used by the seed script and by demo mode
 // (when Supabase keys are not configured). All of it is invented; never present it as real figures.
-import { tariff, pathFor, type Order, type Item, type CashEntry, type Status } from './domain';
+import { tariff, pathFor, type Order, type Item, type CashEntry, type Status, type Account } from './domain';
 import { startOfDay, gramTxt } from './format';
 
 export const ADMIN = 'admin@lantak.id';
@@ -47,7 +47,7 @@ export function sampleData(now = Date.now()): { orders: Order[]; manualCash: Cas
     const o: Order = {
       id: String(1000 + i), code, source, txType: 'TITIP_BELI', createdAt, items, status: 'MENUNGGU_PEMBAYARAN',
       customer: { name, phone: '08' + between(11, 59) + String(between(10000000, 99999999)), address: source === 'manual' ? pick(STREETS) : '-', note: source === 'manual' ? pick(NOTES) : 'Input manual (WA)', postal: source === 'manual' ? String(between(10110, 60299)) : '' },
-      total: items.reduce((s, it) => s + it.price * it.qty, 0), purchases: [], events: [], shipments: [], paidAt: null, verifiedBy: null, proof: null, cancelReason: null, sourcingDeadline: null,
+      total: items.reduce((s, it) => s + it.price * it.qty, 0), purchases: [], events: [], shipments: [], paySplit: [], paidAt: null, verifiedBy: null, proof: null, cancelReason: null, sourcingDeadline: null,
     };
     const path = pathFor(o);
     let target: Status;
@@ -71,18 +71,18 @@ export function sampleData(now = Date.now()): { orders: Order[]; manualCash: Cas
     if (o.status === 'SOURCING') { const s = o.events.find(e => e.status === 'SOURCING')!; o.sourcingDeadline = s.at + (R() < .25 ? 2 : 24) * 36e5 - (R() < .25 ? 30 * 36e5 : 0); }
     const evAt = (s: Status) => o.events.find(e => e.status === s)?.at;
     if (source === 'wa') {
-      o.purchases = items.map((it, k) => ({ id: `p${i}-${k}`, supplier: pick(SUPPLIERS), itemId: it.id, at: o.paidAt!, amount: (it.price - it.ujroh - roundK(it.gram * between(8, 40) * 1000)) * it.qty, proof: R() < .6 ? 'bukti-tf-keluar.jpg' : null }));
+      o.purchases = items.map((it, k) => ({ id: `p${i}-${k}`, split: [], supplier: pick(SUPPLIERS), itemId: it.id, at: o.paidAt!, amount: (it.price - it.ujroh - roundK(it.gram * between(8, 40) * 1000)) * it.qty, proof: R() < .6 ? 'bukti-tf-keluar.jpg' : null }));
     } else {
-      if (o.paidAt) items.filter(x => !x.needsSourcing).forEach((it, k) => o.purchases.push({ id: `p${i}-r${k}`, supplier: pick(SUPPLIERS), itemId: it.id, at: o.paidAt!, amount: (it.price - it.ujroh - roundK(it.gram * between(12, 40) * 1000)) * it.qty, proof: R() < .85 ? 'bukti-tf-keluar.jpg' : null }));
+      if (o.paidAt) items.filter(x => !x.needsSourcing).forEach((it, k) => o.purchases.push({ id: `p${i}-r${k}`, split: [], supplier: pick(SUPPLIERS), itemId: it.id, at: o.paidAt!, amount: (it.price - it.ujroh - roundK(it.gram * between(12, 40) * 1000)) * it.qty, proof: R() < .85 ? 'bukti-tf-keluar.jpg' : null }));
       const dibeli = evAt('DIBELI');
       if (dibeli) {
         const amt = items.filter(x => x.needsSourcing).reduce((s, it) => s + (it.price - it.ujroh - roundK(it.gram * between(10, 45) * 1000)) * it.qty, 0);
-        o.purchases.push({ id: `p${i}`, supplier: pick(SUPPLIERS), itemId: null, at: dibeli, amount: amt, proof: R() < .5 ? 'bukti-tf-keluar.jpg' : null });
+        o.purchases.push({ id: `p${i}`, split: [], supplier: pick(SUPPLIERS), itemId: null, at: dibeli, amount: amt, proof: R() < .5 ? 'bukti-tf-keluar.jpg' : null });
       }
     }
     const tiba = evAt('TIBA_DI_KANTOR'), kirim = evAt('DIKIRIM');
-    if (tiba) o.shipments.push({ leg: 1, at: tiba, cost: between(10, 25) * 1000 });
-    if (kirim) o.shipments.push({ leg: 2, at: kirim, cost: between(14, 48) * 1000 });
+    if (tiba) o.shipments.push({ leg: 1, at: tiba, cost: between(10, 25) * 1000, account: null });
+    if (kirim) o.shipments.push({ leg: 2, at: kirim, cost: between(14, 48) * 1000, account: null });
     orders.push(o);
   }
 
@@ -108,12 +108,12 @@ export function sampleData(now = Date.now()): { orders: Order[]; manualCash: Cas
         customer: { name: hp(NAMES), phone: '08' + hb(11, 59) + String(hb(10000000, 99999999)), address: source === 'manual' ? hp(STREETS) : '-', note: source === 'manual' ? '' : 'Input manual (WA)', postal: '' },
         total: items.reduce((s, it) => s + it.price * it.qty, 0), status: cancelled ? 'DIBATALKAN' : 'SELESAI',
         paidAt, verifiedBy: ADMIN, proof: H() < .82 ? 'bukti-transfer.jpg' : null, cancelReason: cancelled ? hp(CANCEL) : null, sourcingDeadline: null,
-        events: [{ status: 'DIBAYAR', at: paidAt, by: ADMIN }], shipments: [], purchases: [],
+        events: [{ status: 'DIBAYAR', at: paidAt, by: ADMIN }], shipments: [], purchases: [], paySplit: [],
       };
       if (source === 'manual') o.events.push({ status: 'DIKIRIM', at: paidAt + 864e5, by: ADMIN });
       o.events.push({ status: cancelled ? 'DIBATALKAN' : 'SELESAI', at: doneAt, by: ADMIN });
-      o.purchases = items.map((it, k) => ({ id: `hp${n}-${k}`, supplier: hp(SUPPLIERS), itemId: it.id, at: paidAt, amount: (it.price - it.ujroh - roundK(it.gram * hb(28, 62) * 1000)) * it.qty, proof: H() < .8 ? 'bukti-tf-keluar.jpg' : null }));
-      if (source === 'manual') o.shipments.push({ leg: 2, at: paidAt + 864e5, cost: hb(14, 48) * 1000 });
+      o.purchases = items.map((it, k) => ({ id: `hp${n}-${k}`, split: [], supplier: hp(SUPPLIERS), itemId: it.id, at: paidAt, amount: (it.price - it.ujroh - roundK(it.gram * hb(28, 62) * 1000)) * it.qty, proof: H() < .8 ? 'bukti-tf-keluar.jpg' : null }));
+      if (source === 'manual') o.shipments.push({ leg: 2, at: paidAt + 864e5, cost: hb(14, 48) * 1000, account: null });
       orders.push(o); n++;
     }
   }
@@ -127,6 +127,36 @@ export function sampleData(now = Date.now()): { orders: Order[]; manualCash: Cas
     { type: 'OUT', amount: 8500000, at: new Date(y, m - 1, 1, 10).getTime(), desc: 'Sewa ruko bulanan' },
     { type: 'OUT', amount: 12000000, at: new Date(y, m - 1, 28, 16).getTime(), desc: 'Gaji staf' },
     { type: 'OUT', amount: 8500000, at: new Date(y, m, 1, 10).getTime(), desc: 'Sewa ruko bulanan' },
-  ] as const).filter(x => x.at < now).map((x, i) => ({ id: `m${i}`, type: x.type, source: 'Manual' as const, amount: x.amount, at: x.at, desc: x.desc, ref: null, by: ADMIN }));
+  ] as const).filter(x => x.at < now).map((x, i) => ({ id: `m${i}`, type: x.type, source: 'Manual' as const, amount: x.amount, at: x.at, desc: x.desc, ref: null, by: ADMIN, account: null, transfer: null }));
+
+  // Accounts start 30 days ago: everything paid since then says which account it went through.
+  // Assigned without the random generator, so the orders above stay exactly as they were.
+  const open = startOfDay(now - 30 * 864e5), ACC = ['1', '2', '3'];
+  orders.forEach((o, i) => {
+    if (o.paidAt && o.paidAt >= open) {
+      const part = roundK(o.total * .6);
+      o.paySplit = i % 9 === 4 && o.total > 4e6 ? [{ accountId: '1', amount: part }, { accountId: '2', amount: o.total - part }] : [{ accountId: ACC[i % 3], amount: o.total }];
+    }
+    o.purchases.forEach((p, k) => { if (p.at >= open) p.split = [{ accountId: ACC[(i + k) % 3], amount: p.amount }]; });
+    o.shipments.forEach(sh => { if (sh.at >= open) sh.account = '3'; });
+  });
+  const day = (back: number, h: number) => startOfDay(now - back * 864e5) + h * 36e5;
+  const extra: CashEntry[] = [
+    { id: 'mt1o', type: 'OUT', source: 'Pindah Dana', amount: 150000000, at: day(9, 11), desc: 'Pindah dana ke Mandiri', ref: null, by: ADMIN, account: '1', transfer: 't1' },
+    { id: 'mt1i', type: 'IN', source: 'Pindah Dana', amount: 150000000, at: day(9, 11), desc: 'Pindah dana dari BCA', ref: null, by: ADMIN, account: '2', transfer: 't1' },
+    { id: 'mb1', type: 'OUT', source: 'Biaya Bank', amount: 6500, at: day(9, 11), desc: 'Biaya transfer antar bank', ref: null, by: ADMIN, account: '1', transfer: null },
+    { id: 'mb2', type: 'OUT', source: 'Biaya Bank', amount: 15000, at: day(3, 8), desc: 'Biaya administrasi bulanan', ref: null, by: ADMIN, account: '3', transfer: null },
+  ];
+  manualCash.push(...extra.filter(x => x.at < now));
   return { orders, manualCash };
+}
+
+/** Demo accounts (invented). */
+export function sampleAccounts(now = Date.now()): Account[] {
+  const openingAt = startOfDay(now - 30 * 864e5);
+  return [
+    { id: '1', name: 'BCA', last4: '4821', holder: 'Lantak Emas', opening: 420000000, openingAt, active: true, sort: 0 },
+    { id: '2', name: 'Mandiri', last4: '0937', holder: 'Lantak Emas', opening: 260000000, openingAt, active: true, sort: 1 },
+    { id: '3', name: 'BRI', last4: '5512', holder: 'Lantak Emas', opening: 185000000, openingAt, active: true, sort: 2 },
+  ];
 }

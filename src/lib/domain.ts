@@ -6,15 +6,36 @@ export type Status =
 export type Tone = 'amber' | 'blue' | 'violet' | 'teal' | 'sky' | 'green' | 'red';
 export type GoldType = 'ANYAR' | 'RANDOM';
 export type TxType = 'TITIP_BELI' | 'TITIP_JUAL';
-export type CashSource = 'Pembayaran Pesanan' | 'Pembelian Supplier' | 'Ongkir' | 'Manual';
+export type CashSource = 'Pembayaran Pesanan' | 'Pembelian Supplier' | 'Ongkir' | 'Manual' | 'Pindah Dana' | 'Biaya Bank';
+
+/** A bank account (or "Tunai") the business moves money through. Balances count from openingAt on. */
+export interface Account { id: string; name: string; last4: string | null; holder: string | null; opening: number; openingAt: number; active: boolean; sort: number }
+/** One part of a payment that arrived through (or left from) several accounts. */
+export type SplitLeg = { accountId: string; amount: number };
+export type Closing = { day: string; accountId: string; system: number; bank: number; note: string | null; by: string | null; at: number };
+export const accountLabel = (a: Pick<Account, 'name' | 'last4'>) => a.last4 ? `${a.name} ··${a.last4}` : a.name;
+/** Moves between the business's own accounts: not income, not spending. */
+export const isTransfer = (c: Pick<CashEntry, 'source'>) => c.source === 'Pindah Dana';
+
+/** Balance per account from its opening balance and every tagged entry since its opening moment. */
+export function accountBalances(accounts: Account[], cash: CashEntry[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const a of accounts) out[a.id] = a.opening;
+  const byId = new Map(accounts.map(a => [a.id, a]));
+  for (const c of cash) {
+    const a = c.account ? byId.get(c.account) : undefined;
+    if (a && c.at >= a.openingAt) out[a.id] += c.type === 'IN' ? c.amount : -c.amount;
+  }
+  return out;
+}
 
 export interface Item {
   id: string; name: string; gram: number; qty: number; price: number;
   ujroh: number; goldType: GoldType; needsSourcing: boolean;
 }
 export interface OrderEvent { status: Status; at: number; by: string }
-export interface Purchase { id: string; supplier: string; itemId: string | null; at: number; amount: number; proof: string | null }
-export interface Shipment { leg: 1 | 2; at: number; cost: number }
+export interface Purchase { id: string; supplier: string; itemId: string | null; at: number; amount: number; proof: string | null; split: SplitLeg[] }
+export interface Shipment { leg: 1 | 2; at: number; cost: number; account: string | null }
 export interface Customer { name: string; phone: string; address: string; note: string; postal: string }
 export interface Order {
   id: string; code: string; source: 'manual' | 'wa'; txType: TxType; status: Status;
@@ -22,10 +43,13 @@ export interface Order {
   paidAt: number | null; verifiedBy: string | null; proof: string | null;
   cancelReason: string | null; sourcingDeadline: number | null;
   items: Item[]; events: OrderEvent[]; purchases: Purchase[]; shipments: Shipment[];
+  paySplit: SplitLeg[]; // accounts the payment arrived through; empty for orders paid before accounts existed
 }
 export interface CashEntry {
   id: string; type: 'IN' | 'OUT'; source: CashSource; amount: number; at: number;
   desc: string; ref: string | null; by: string | null;
+  account: string | null; // null: not tagged with an account (entries from before accounts existed)
+  transfer: string | null; // shared by the two legs of a Pindah Dana
 }
 
 export const STATUS: Record<Status, { label: string; tone: Tone }> = {
@@ -111,9 +135,12 @@ export function rekapPajak(monthly: number[], rp: (n: number) => string): RekapM
 export function deriveCash(orders: Order[], manual: CashEntry[]): CashEntry[] {
   const c: CashEntry[] = [];
   orders.forEach(o => {
-    if (o.paidAt) c.push({ id: `in-${o.id}`, type: 'IN', source: 'Pembayaran Pesanan', amount: o.total, at: o.paidAt, desc: `Pembayaran ${o.code}`, ref: o.id, by: o.verifiedBy });
-    o.purchases.forEach(p => c.push({ id: `p-${p.id}`, type: 'OUT', source: 'Pembelian Supplier', amount: p.amount, at: p.at || o.paidAt || o.createdAt, desc: `Beli ke ${p.supplier} · ${o.code}`, ref: o.id, by: null }));
-    o.shipments.forEach(s => { if (s.cost > 0) c.push({ id: `s-${o.id}-${s.leg}`, type: 'OUT', source: 'Ongkir', amount: s.cost, at: s.at, desc: `Ongkir Leg ${s.leg} · ${o.code}`, ref: o.id, by: null }); });
+    const legs = (split: SplitLeg[], total: number) => split.length ? split : [{ accountId: '', amount: total }];
+    if (o.paidAt) legs(o.paySplit, o.total).forEach((l, k, all) => c.push({ id: `in-${o.id}-${k}`, type: 'IN', source: 'Pembayaran Pesanan', amount: l.amount, at: o.paidAt!,
+      desc: `Pembayaran ${o.code}${all.length > 1 ? ` · bagian ${k + 1} dari ${all.length}` : ''}`, ref: o.id, by: o.verifiedBy, account: l.accountId || null, transfer: null }));
+    o.purchases.forEach(p => legs(p.split, p.amount).forEach((l, k, all) => c.push({ id: `p-${p.id}-${k}`, type: 'OUT', source: 'Pembelian Supplier', amount: l.amount, at: p.at || o.paidAt || o.createdAt,
+      desc: `Beli ke ${p.supplier} · ${o.code}${all.length > 1 ? ` · bagian ${k + 1} dari ${all.length}` : ''}`, ref: o.id, by: null, account: l.accountId || null, transfer: null })));
+    o.shipments.forEach(s => { if (s.cost > 0) c.push({ id: `s-${o.id}-${s.leg}`, type: 'OUT', source: 'Ongkir', amount: s.cost, at: s.at, desc: `Ongkir Leg ${s.leg} · ${o.code}`, ref: o.id, by: null, account: s.account, transfer: null }); });
   });
   manual.forEach(x => c.push(x));
   return sortCash(c).slice(0, 5000);
@@ -125,7 +152,7 @@ export const sortCash = (c: CashEntry[]) =>
 // ---------- slim read models: what list pages need, without whole order trees ----------
 export type SlimOrder = { id: string; code: string; name: string; total: number; status: Status; createdAt: number; source: 'manual' | 'wa'; sourcingDeadline: number | null };
 export type MarginPoint = { paidAt: number; margin: number };
-export type DashData = { orders: SlimOrder[]; margins: MarginPoint[]; cash: CashEntry[]; saldo: number };
+export type DashData = { orders: SlimOrder[]; margins: MarginPoint[]; cash: CashEntry[]; saldo: number; balances: Record<string, number> };
 export type TaxRow = { id: string; code: string; name: string; phone: string; at: number; nilai: number; ujroh: number; basis: 'riil' | 'tarif'; tfIn: boolean; tfOut: boolean };
 
 export const slim = (o: Order): SlimOrder => ({ id: o.id, code: o.code, name: o.customer.name, total: o.total, status: o.status, createdAt: o.createdAt, source: o.source, sourcingDeadline: o.sourcingDeadline });

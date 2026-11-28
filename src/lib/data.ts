@@ -1,20 +1,22 @@
 import 'server-only';
 import { connection } from 'next/server';
 import { supabaseServer, supabaseConfigured } from './supabase/server';
-import { sampleData } from './sample';
-import { deriveCash, sortCash, slim, taxRow, orderMargin, PAID, DASH_WINDOW_DAYS, type Order, type CashEntry, type Status, type CashSource, type DashData, type SlimOrder, type TaxRow, type Shop, DEFAULT_SHOP } from './domain';
+import { sampleData, sampleAccounts } from './sample';
+import { deriveCash, sortCash, slim, taxRow, orderMargin, PAID, DASH_WINDOW_DAYS, type Order, type CashEntry, type Status, type CashSource, type DashData, type SlimOrder, type TaxRow, type Shop, type Account, type SplitLeg, type Closing, DEFAULT_SHOP, accountBalances } from './domain';
 
 // Reads go through here. With Supabase keys set, data comes from Postgres under the admin's
 // session (RLS). Without keys the app runs in demo mode on deterministic sample data.
 
-let demo: { orders: Order[]; cash: CashEntry[] } | null = null;
+let demo: { orders: Order[]; cash: CashEntry[]; accounts: Account[] } | null = null;
 function demoData() {
-  if (!demo) { const s = sampleData(); demo = { orders: s.orders, cash: deriveCash(s.orders, s.manualCash) }; }
+  if (!demo) { const s = sampleData(); demo = { orders: s.orders, cash: deriveCash(s.orders, s.manualCash), accounts: sampleAccounts() }; }
   return demo;
 }
 export const isDemo = () => !supabaseConfigured();
 
 const ts = (v: string | null) => (v ? new Date(v).getTime() : null);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const mapSplit = (v: any): SplitLeg[] => Array.isArray(v) ? v.map(l => ({ accountId: String(l.account_id), amount: Number(l.amount) })) : [];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapOrder(r: any): Order {
   return {
@@ -27,13 +29,15 @@ function mapOrder(r: any): Order {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     events: (r.order_events ?? []).map((e: any) => ({ status: e.status, at: new Date(e.created_at).getTime(), by: e.actor ?? '' })).sort((a: { at: number }, b: { at: number }) => a.at - b.at),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    purchases: (r.purchases ?? []).map((p: any) => ({ id: String(p.id), supplier: p.supplier, itemId: p.order_item_id ? String(p.order_item_id) : null, at: new Date(p.created_at).getTime(), amount: Number(p.amount), proof: p.proof })),
+    purchases: (r.purchases ?? []).map((p: any) => ({ id: String(p.id), supplier: p.supplier, itemId: p.order_item_id ? String(p.order_item_id) : null, at: new Date(p.created_at).getTime(), amount: Number(p.amount), proof: p.proof, split: mapSplit(p.pay_split) })),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    shipments: (r.shipments ?? []).map((s: any) => ({ leg: s.leg, at: new Date(s.created_at).getTime(), cost: Number(s.cost) })),
+    shipments: (r.shipments ?? []).map((s: any) => ({ leg: s.leg, at: new Date(s.created_at).getTime(), cost: Number(s.cost), account: s.account_id ? String(s.account_id) : null })),
+    paySplit: mapSplit(r.pay_split),
   };
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mapCash = (c: any): CashEntry => ({ id: String(c.id), type: c.type, source: c.source as CashSource, amount: Number(c.amount), at: new Date(c.created_at).getTime(), desc: c.description, ref: c.order_id ? String(c.order_id) : null, by: c.created_by });
+const mapCash = (c: any): CashEntry => ({ id: String(c.id), type: c.type, source: c.source as CashSource, amount: Number(c.amount), at: new Date(c.created_at).getTime(), desc: c.description, ref: c.order_id ? String(c.order_id) : null, by: c.created_by,
+  account: c.account_id ? String(c.account_id) : null, transfer: c.transfer_id ?? null });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const mapSlim = (r: any): SlimOrder => ({ id: String(r.id), code: r.code, name: r.customer_name, total: Number(r.total), status: r.status, createdAt: new Date(r.created_at).getTime(), source: r.source, sourcingDeadline: ts(r.sourcing_deadline) });
 const SLIM_SELECT = 'id, code, customer_name, total, status, created_at, source, sourcing_deadline';
@@ -107,16 +111,18 @@ export async function loadDashboard(): Promise<DashData> {
       margins: orders.filter(o => ['DIKIRIM', 'SELESAI'].includes(o.status) && o.paidAt && o.paidAt >= since).map(o => ({ paidAt: o.paidAt!, margin: orderMargin(o) })),
       cash: cash.filter(c => c.at >= since),
       saldo: cash.reduce((s, c) => s + (c.type === 'IN' ? c.amount : -c.amount), 0),
+      balances: accountBalances(demoData().accounts, cash),
     };
   }
   const sb = await supabaseServer();
   const iso = new Date(since).toISOString();
-  const [recent, open, done, cash, bal] = await Promise.all([
+  const [recent, open, done, cash, bal, balances] = await Promise.all([
     sb.from('orders').select(SLIM_SELECT).order('created_at', { ascending: false }).limit(100),
     sb.from('orders').select(SLIM_SELECT).in('status', ['MENUNGGU_PEMBAYARAN', 'SOURCING']).limit(500),
     sb.from('orders').select('total, paid_at, purchases(amount), shipments(cost)').in('status', ['DIKIRIM', 'SELESAI']).gte('paid_at', iso).limit(5000),
     sb.from('cash_transactions').select('*').gte('created_at', iso).order('created_at', { ascending: false }).limit(5000),
     sb.rpc('cash_balance'),
+    loadAccountBalances(),
   ]);
   for (const r of [recent, open, done, cash, bal]) if (r.error) throw new Error(r.error.message);
   const keep = new Map<string, SlimOrder>();
@@ -128,6 +134,7 @@ export async function loadDashboard(): Promise<DashData> {
       margin: Number(o.total) - o.purchases.reduce((s: number, p: { amount: number }) => s + Number(p.amount), 0) - o.shipments.reduce((s: number, x: { cost: number }) => s + Number(x.cost), 0) })),
     cash: sortCash((cash.data ?? []).map(mapCash)),
     saldo: Number(bal.data ?? 0),
+    balances,
   };
 }
 
@@ -155,4 +162,36 @@ export async function loadShop(): Promise<Shop> {
   return { brand: data.brand_name || 'Lantak', whatsapp: data.admin_whatsapp ?? '', senderName: data.sender_name ?? '', senderPhone: data.sender_phone ?? '',
     senderAddress: data.sender_address ?? '', senderPostal: data.sender_postal ?? '',
     deadlineHours: data.sourcing_deadline_hours ?? 24, buybackSpread: data.buyback_spread_per_gram ?? 42000 };
+}
+
+// ---------- bank accounts ----------
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const mapAccount = (a: any): Account => ({ id: String(a.id), name: a.name, last4: a.last4, holder: a.holder, opening: Number(a.opening_balance),
+  openingAt: new Date(a.opening_at).getTime(), active: a.active, sort: a.sort });
+
+/** Every account, active first, in the admin's order. */
+export async function loadAccounts(): Promise<Account[]> {
+  if (isDemo()) return demoData().accounts;
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from('bank_accounts').select('*').order('active', { ascending: false }).order('sort').order('id');
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapAccount);
+}
+
+/** Balance per account, computed in the database over every entry (not just the loaded window). */
+export async function loadAccountBalances(): Promise<Record<string, number>> {
+  if (isDemo()) { const d = demoData(); return accountBalances(d.accounts, d.cash); }
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc('account_balances');
+  if (error) throw new Error(error.message);
+  return Object.fromEntries((data ?? []).map((r: { account_id: number; balance: number }) => [String(r.account_id), Number(r.balance)]));
+}
+
+/** End-of-day closings, newest first. */
+export async function loadClosings(limit = 400): Promise<Closing[]> {
+  if (isDemo()) return [];
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from('cash_closings').select('*').order('day', { ascending: false }).limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(c => ({ day: c.day, accountId: String(c.account_id), system: Number(c.system_balance), bank: Number(c.bank_balance), note: c.note, by: c.closed_by, at: new Date(c.closed_at).getTime() }));
 }
