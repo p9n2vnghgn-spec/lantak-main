@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { fetchPurchases } from '@/app/queries';
 import { STATUS, norm, type PurchaseRow, type SlimOrder, type Supplier } from '@/lib/domain';
 import { rp, hm, startOfDay, monthStart, todayISO } from '@/lib/format';
 import { useNow } from '@/components/time';
@@ -13,13 +14,25 @@ type Preset = 'semua' | '7' | '30' | 'bulan';
 
 /** Every supplier purchase in one place: how much went to whom, which still lack a transfer proof,
  *  and which paid orders have no purchase recorded yet. */
-export default function PembelianView({ purchases, suppliers, missing }: { purchases: PurchaseRow[]; suppliers: Supplier[]; missing: SlimOrder[] }) {
+export default function PembelianView({ purchases: first, since: firstSince, suppliers, missing }: { purchases: PurchaseRow[]; since: number; suppliers: Supplier[]; missing: SlimOrder[] }) {
   const now = useNow(), toast = useToast(), accName = useAccountName();
   const [preset, setPreset] = useState<Preset>('30');
   const [sup, setSup] = useState('SEMUA');
   const [noProof, setNoProof] = useState(false);
   const [limit, setLimit] = useState(50);
   const [swap, setSwap] = useState(0);
+  // Purchases loaded so far (the last 40 days at first); "Semua" fetches the rest from the database.
+  const [loaded, setLoaded] = useState({ purchases: first, since: firstSince });
+  const wantAll = preset === 'semua';
+  const loading = wantAll && loaded.since !== -Infinity;
+  useEffect(() => {
+    if (!wantAll || loaded.since === -Infinity) return;
+    let live = true;
+    fetchPurchases(null).then(all => { if (live) setLoaded({ purchases: all, since: -Infinity }); })
+      .catch(() => toast('Pembelian lama gagal dimuat.', 'ph-warning'));
+    return () => { live = false; };
+  }, [wantAll, loaded.since, toast]);
+  const purchases = loaded.purchases;
   if (now === null) return <div className="head"><div><h1>Pembelian</h1><p>Menyiapkan…</p></div></div>;
 
   const s0 = startOfDay(now);
@@ -82,7 +95,7 @@ export default function PembelianView({ purchases, suppliers, missing }: { purch
         </section>
       )}
 
-      <div className="table-wrap">
+      <div className={`table-wrap ${loading ? 'loading' : ''}`} aria-busy={loading}>
         <table className="plist">
           <thead><tr><th>Tanggal</th><th>Supplier</th><th>Pesanan</th><th>Rekening</th><th className="r">Nominal</th><th>Bukti TF</th></tr></thead>
           <tbody key={swap}>

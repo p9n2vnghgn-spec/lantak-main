@@ -3,8 +3,10 @@ import Info from '@/components/Info';
 import Link from 'next/link';
 import CountUp, { rpCount, idCount, rpSignedCount } from '@/components/CountUp';
 import { useRouter } from 'next/navigation';
-import { Fragment, useMemo, useState, useTransition } from 'react';
-import { accountLabel, isTransfer, type CashEntry, type CashSource, type Closing } from '@/lib/domain';
+import { Fragment, useEffect, useRef, useState, useTransition } from 'react';
+import { accountLabel, type CashEntry, type CashSource, type Closing } from '@/lib/domain';
+import type { CashDay, CashFilter, LedgerRow } from '@/lib/data';
+import { fetchCashDays, fetchCashRows } from '@/app/queries';
 import { rp, hm, startOfDay, monthStart, isoDate, fromIso, todayISO, parseNum } from '@/lib/format';
 import { useNow } from '@/components/time';
 import { useToast } from '@/components/ui';
@@ -24,7 +26,6 @@ const SRC: Record<CashSource, { icon: string; bg: string; fg: string }> = {
 type Kind = 'IN' | 'OUT' | 'MOVE' | 'FEE';
 const KINDS: [Kind, string][] = [['IN', 'Masuk'], ['OUT', 'Keluar'], ['MOVE', 'Pindah dana'], ['FEE', 'Biaya bank']];
 type Preset = 'semua' | 'hari' | '7' | '30' | 'bulan' | 'custom';
-type Row = CashEntry & { balance: number };
 
 function Desc({ c }: { c: CashEntry }) {
   const m = c.ref ? c.desc.match(/EMS-[\w-]+/) : null;
@@ -33,7 +34,12 @@ function Desc({ c }: { c: CashEntry }) {
   return <>{a}<Link href={`/pesanan/${c.ref}`}>{m[0]}</Link>{b}</>;
 }
 
-export default function KasView({ cash, admin, balances, closings }: { cash: CashEntry[]; admin: string; balances: Record<string, number>; closings: Closing[] }) {
+export type KasInitial = { days: CashDay[]; rows: LedgerRow[]; month: { in: number; out: number }; saldo: number; untagged: number; tz: string };
+const PER = 7; // days shown per step
+/** Midnight of a calendar day ("2026-11-28") in the browser's time zone. */
+const midnight = (day: string) => new Date(`${day}T00:00:00`).getTime();
+
+export default function KasView({ initial, admin, balances, closings }: { initial: KasInitial; admin: string; balances: Record<string, number>; closings: Closing[] }) {
   const now = useNow();
   const toast = useToast(), router = useRouter();
   const [pending, start] = useTransition();
@@ -56,46 +62,75 @@ export default function KasView({ cash, admin, balances, closings }: { cash: Cas
   // Bumped when the range or source changes: the summary rolls and the first rows re-enter.
   const [swap, setSwap] = useState(0);
 
-  // KAS-1: running balance over every entry, never over the filtered view
-  const all = useMemo<Row[]>(() => { let bal = 0; const out = cash.map(c => ({ ...c, balance: 0 })); for (let i = out.length - 1; i >= 0; i--) { bal += out[i].type === 'IN' ? out[i].amount : -out[i].amount; out[i].balance = bal; } return out; }, [cash]);
-  // Running balance inside each account, from its opening balance (only entries since its opening moment count).
-  const accRun = useMemo(() => {
-    const m = new Map<string, number>(), bal = new Map(accounts.map(a => [a.id, a.opening]));
-    const byId = new Map(accounts.map(a => [a.id, a]));
-    for (let i = cash.length - 1; i >= 0; i--) {
-      const c = cash[i], a = c.account ? byId.get(c.account) : undefined;
-      if (!a || c.at < a.openingAt) continue;
-      const v = bal.get(a.id)! + (c.type === 'IN' ? c.amount : -c.amount);
-      bal.set(a.id, v); m.set(c.id, v);
-    }
-    return m;
-  }, [cash, accounts]);
+  // What the database sent for the current filter: the days that have entries (with their sums) and the
+  // entries of the days shown. Running balances come with each entry.
+  const [dayList, setDayList] = useState<CashDay[]>(initial.days);
+  const [rows, setRows] = useState<LedgerRow[]>(initial.rows);
+  const [loading, setLoading] = useState(false);
+  const seq = useRef(0);
   const firstOpen = accounts.length ? Math.min(...accounts.map(a => a.openingAt)) : Infinity;
+  // The filter as the database reads it. Ranges are whole days in the browser's own time zone.
+  const tz = typeof Intl === 'undefined' ? initial.tz : Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const s0 = now === null ? 0 : startOfDay(now);
+  const [a, b] = now === null ? [-Infinity, Infinity] : ({ hari: [s0, Infinity], '7': [s0 - 6 * 864e5, Infinity], '30': [s0 - 29 * 864e5, Infinity], bulan: [monthStart(), Infinity],
+    custom: [from ? fromIso(from) : -Infinity, to ? fromIso(to) + 864e5 : Infinity], semua: [-Infinity, Infinity] } as Record<Preset, number[]>)[preset];
+  const filter: CashFilter = { from: Number.isFinite(a) ? a : null, to: Number.isFinite(b) ? b : null, source: source === 'SEMUA' ? null : source,
+    account: accF === 'SEMUA' || accF === 'NONE' ? null : accF, untagged: accF === 'NONE', tz };
+  const fkey = JSON.stringify({ ...filter, from: preset === 'custom' ? filter.from : preset, to: preset === 'custom' ? filter.to : null });
+  const firstKey = JSON.stringify({ from: 'semua', to: null, source: null, account: null, untagged: false, tz: initial.tz });
+  const asked = useRef(firstKey);
+  // Answers kept for the visit: a filter seen before shows at once, then refreshes quietly.
+  const memo = useRef(new Map<string, { days: CashDay[]; rows: LedgerRow[] }>([[firstKey, { days: initial.days, rows: initial.rows }]]));
+  // After a save, the page's server data is new (router.refresh): forget what was kept and ask again.
+  const [seenInit, setSeenInit] = useState(initial), [rev, setRev] = useState(0), seenRev = useRef(0);
+  if (seenInit !== initial) { setSeenInit(initial); setRev(r => r + 1); }
+  useEffect(() => {
+    if (now === null) return;
+    const fresh = rev !== seenRev.current;
+    if (!fresh && fkey === asked.current) return;
+    if (fresh) { seenRev.current = rev; memo.current = new Map([[firstKey, { days: initial.days, rows: initial.rows }]]); }
+    asked.current = fkey;
+    const my = ++seq.current, key = fkey;
+    (async () => {
+      const hit = memo.current.get(key);
+      if (hit) { setDayList(hit.days); setRows(hit.rows); setDays(PER); } else setLoading(true);
+      // Days and entries in one go: the entries of the last 7 calendar days are usually the 7 days shown.
+      // Only when those days lie further back (quiet days, an older range) is a second, smaller read needed.
+      const guess = startOfDay(now - (PER - 1) * 864e5);
+      const [ds, recent] = await Promise.all([fetchCashDays(filter), fetchCashRows(filter, guess)]);
+      const need = ds.length ? midnight(ds[Math.min(PER, ds.length) - 1].day) : guess;
+      const rs = need < guess ? [...recent, ...await fetchCashRows({ ...filter, to: Math.min(filter.to ?? Infinity, guess) }, need)] : recent.filter(c => c.at >= need);
+      memo.current.set(key, { days: ds, rows: rs });
+      if (my !== seq.current) return;
+      setDayList(ds); setRows(rs); setDays(PER);
+    })().catch(() => toast('Buku Kas gagal dimuat. Coba lagi.', 'ph-warning')).finally(() => { if (my === seq.current) setLoading(false); });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- fkey is the filter; rev marks new server data
+  }, [fkey, now, rev]);
   if (now === null) return <div className="head"><div><h1>Buku Kas</h1><p>Menyiapkan…</p></div></div>;
 
-  const s0 = startOfDay(now);
-  const [a, b] = ({ hari: [s0, Infinity], '7': [s0 - 6 * 864e5, Infinity], '30': [s0 - 29 * 864e5, Infinity], bulan: [monthStart(), Infinity],
-    custom: [from ? fromIso(from) : -Infinity, to ? fromIso(to) + 864e5 : Infinity], semua: [-Infinity, Infinity] } as Record<Preset, number[]>)[preset];
-  const rows = all.filter(c => c.at >= a && c.at < b && (source === 'SEMUA' || c.source === source)
-    && (accF === 'SEMUA' || (accF === 'NONE' ? !c.account && c.at >= firstOpen : c.account === accF)));
-  const ms = monthStart(), saldo = all.length ? all[0].balance : 0;
-  const sumIf = (l: Row[], f: (c: Row) => boolean) => l.filter(f).reduce((s, c) => s + c.amount, 0);
-  // Moving money between own accounts is neither income nor spending, except inside one account's view.
-  const counts = (c: Row) => accF !== 'SEMUA' && accF !== 'NONE' ? true : !isTransfer(c);
-  const inM = sumIf(all, c => c.type === 'IN' && c.at >= ms && !isTransfer(c)), outM = sumIf(all, c => c.type === 'OUT' && c.at >= ms && !isTransfer(c));
-  const fIn = sumIf(rows, c => c.type === 'IN' && counts(c)), fOut = sumIf(rows, c => c.type === 'OUT' && counts(c));
-  const untagged = all.filter(c => !c.account && c.at >= firstOpen).length;
+  const { saldo, untagged } = initial, inM = initial.month.in, outM = initial.month.out;
+  // Totals for the whole filter come from the day sums (transfers are already left out unless one account is shown).
+  const total = dayList.reduce((t, d) => ({ n: t.n + d.n, in: t.in + d.in, out: t.out + d.out }), { n: 0, in: 0, out: 0 });
+  const fIn = total.in, fOut = total.out;
   const accTotal = active.reduce((t, x) => t + (balances[x.id] ?? x.opening), 0);
   const oneAcc = accF !== 'SEMUA' && accF !== 'NONE' ? accounts.find(x => x.id === accF) : undefined;
   const pickAcc = (v: string) => { setAccF(v); setDays(7); setFreshBefore(-Infinity); setSwap(n => n + 1); };
   const monthName = new Date(now).toLocaleDateString('id-ID', { month: 'long' });
-  const byDay = new Map<number, { in: number; out: number }>();
-  rows.forEach(c => { if (!counts(c)) return; const k = startOfDay(c.at); const v = byDay.get(k) || { in: 0, out: 0 }; v[c.type === 'IN' ? 'in' : 'out'] += c.amount; byDay.set(k, v); });
-  // Show whole days, newest first: 7 days, then 7 more per click. Totals and CSV still use every row.
-  const dayList = [...new Set(rows.map(c => startOfDay(c.at)))];
-  const cutoff = dayList[Math.min(days, dayList.length) - 1] ?? 0;
+  const byDay = new Map(dayList.map(d => [d.day, d]));
+  // Whole days, newest first: 7 days, then 7 more per click.
+  const cutoff = dayList.length ? midnight(dayList[Math.min(days, dayList.length) - 1].day) : 0;
   const shown = rows.filter(c => c.at >= cutoff);
   const firstFresh = shown.findIndex(c => c.at < freshBefore);
+  const moreDays = async () => {
+    const next = Math.min(days + PER, dayList.length), since = midnight(dayList[next - 1].day), my = ++seq.current;
+    setLoading(true);
+    try {
+      const rs = await fetchCashRows(filter, since);
+      if (my !== seq.current) return;
+      setFreshBefore(cutoff); setRows(rs); setDays(days + PER);
+    } catch { toast('Hari sebelumnya gagal dimuat.', 'ph-warning'); }
+    finally { if (my === seq.current) setLoading(false); }
+  };
 
   const pickPreset = (p: Preset) => { if (p === preset) return; setPreset(p); setFrom(''); setTo(''); setDays(7); setFreshBefore(-Infinity); setSwap(n => n + 1); };
   const setRange = (f: string, t: string) => { if (f && t && f > t) [f, t] = [t, f]; setFrom(f); setTo(t); setPreset(f || t ? 'custom' : 'semua'); setDays(7); setFreshBefore(-Infinity); setSwap(n => n + 1); };
@@ -124,12 +159,14 @@ export default function KasView({ cash, admin, balances, closings }: { cash: Cas
     setTagging(null); toast('Rekening entri ditandai.', 'ph-bank', 'TANDAI_REKENING'); router.refresh();
   });
   const accOf = (id: string | null) => { const x = id ? accounts.find(y => y.id === id) : undefined; return x ? accountLabel(x) : null; };
-  const exportCsv = () => {
-    // KAS-6: follows the active filter
+  const exportCsv = async () => {
+    // KAS-6: follows the active filter: every entry, not only the days on screen
+    let rows: LedgerRow[];
+    try { rows = await fetchCashRows(filter, null, 20000); } catch { toast('Ekspor gagal. Coba lagi.', 'ph-warning'); return; }
     const fmt = (t: number) => new Date(t).toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '');
     const name = `Buku-Kas-Lantak-${todayISO()}.csv`;
     downloadCsv(name, ['Tanggal dan Waktu', 'Tipe', 'Sumber Dana', 'Rekening', 'Deskripsi', 'Mutasi', oneAcc ? `Saldo ${oneAcc.name}` : 'Saldo Berjalan'],
-      rows.map(c => [fmt(c.at), c.type === 'IN' ? 'Masuk' : 'Keluar', c.source, accOf(c.account) ?? '', c.desc, (c.type === 'IN' ? '' : '-') + c.amount, oneAcc ? accRun.get(c.id) ?? '' : c.balance]));
+      rows.map(c => [fmt(c.at), c.type === 'IN' ? 'Masuk' : 'Keluar', c.source, accOf(c.account) ?? '', c.desc, (c.type === 'IN' ? '' : '-') + c.amount, oneAcc ? c.accBalance ?? '' : c.balance]));
     toast(`${name} diunduh (${rows.length.toLocaleString('id-ID')} entri)`, 'ph-file-csv');
   };
 
@@ -164,7 +201,7 @@ export default function KasView({ cash, admin, balances, closings }: { cash: Cas
         </div>
       )}
 
-      {closing && <CloseDay accounts={accounts} cash={cash} closings={closings} now={now} onClose={() => setClosing(false)} />}
+      {closing && <CloseDay accounts={accounts} closings={closings} now={now} onClose={() => setClosing(false)} />}
 
       {form && (
         <section className="card kform">
@@ -208,17 +245,17 @@ export default function KasView({ cash, admin, balances, closings }: { cash: Cas
           {accounts.map(x => <option key={x.id} value={x.id}>{accountLabel(x)}</option>)}
           <option value="NONE">Belum ditandai</option>
         </select>}
-        <div className="ksum"><span><b><CountUp value={rows.length} format={idCount} intro={false} /></b> entri</span><span>Masuk <b className="in-t">+<CountUp value={fIn} format={rpCount} intro={false} /></b></span><span>Keluar <b className="out-t">−<CountUp value={fOut} format={rpCount} intro={false} /></b></span></div>
+        <div className="ksum"><span><b><CountUp value={total.n} format={idCount} intro={false} /></b> entri</span><span>Masuk <b className="in-t">+<CountUp value={fIn} format={rpCount} intro={false} /></b></span><span>Keluar <b className="out-t">−<CountUp value={fOut} format={rpCount} intro={false} /></b></span></div>
       </div>
 
       <div className="table-wrap">
         <table className="ledger">
           <thead><tr><th>Tanggal dan waktu</th><th>Sumber dana</th><th>Deskripsi</th><th className="r">Masuk</th><th className="r">Keluar</th><th className="r">{oneAcc ? `Saldo ${oneAcc.name}` : 'Saldo berjalan'}<Info>{oneAcc ? `Saldo rekening ini dari saldo awalnya per tanggal mulai.` : 'Dihitung dari semua entri, tidak ikut filter.'} Entri tidak bisa diubah atau dihapus: koreksi dan refund dicatat sebagai entri baru.</Info></th></tr></thead>
-          <tbody key={swap}>
+          <tbody key={swap} className={loading ? 'loading' : undefined}>
             {shown.length === 0 && <tr><td colSpan={6}><div className="empty"><i className="ph ph-tray" />Tidak ada entri pada rentang dan sumber ini.</div></td></tr>}
             {shown.map((c, i) => {
               const fresh = c.at < freshBefore, sw = !fresh && swap > 0 && i < 14, fi = fresh ? { '--i': Math.min(i - firstFresh, 14) } as React.CSSProperties : sw ? { '--i': i } as React.CSSProperties : undefined;
-              const day = startOfDay(c.at), head = i === 0 || day !== startOfDay(shown[i - 1].at); const s = byDay.get(day)!, st = SRC[c.source];
+              const day = startOfDay(c.at), head = i === 0 || day !== startOfDay(shown[i - 1].at); const s = byDay.get(isoDate(c.at)) ?? { in: 0, out: 0 }, st = SRC[c.source];
               return (
                 <Fragment key={c.id}>
                   {head && <tr className={`day-h ${fresh ? 'fresh' : sw ? 'swap' : ''}`} style={fi}><td colSpan={6}><CalHead t={day} now={now} /><span className="dsum">{s.in ? <span className="in-t">+{rp(s.in)}</span> : ''}{s.in && s.out ? ' · ' : ''}{s.out ? <span className="out-t">−{rp(s.out)}</span> : ''}</span></td></tr>}
@@ -235,7 +272,7 @@ export default function KasView({ cash, admin, balances, closings }: { cash: Cas
                     {c.type === 'IN'
                       ? <><td className="c-in r num in-v">+{rp(c.amount)}</td><td className="r empty-amt"><span className="dash">—</span></td></>
                       : <><td className="r empty-amt"><span className="dash">—</span></td><td className="c-out r num out-v">−{rp(c.amount)}</td></>}
-                    {(() => { const v = oneAcc ? accRun.get(c.id) : c.balance; return v === undefined ? <td className="c-bal r num bal muted">—</td>
+                    {(() => { const v = oneAcc ? c.accBalance ?? undefined : c.balance; return v === undefined ? <td className="c-bal r num bal muted">—</td>
                       : <td className={`c-bal r num bal ${v < 0 ? 'loss' : ''}`}>{v < 0 ? '−' + rp(-v) : rp(v)}</td>; })()}
                   </tr>
                 </Fragment>
@@ -243,7 +280,7 @@ export default function KasView({ cash, admin, balances, closings }: { cash: Cas
             })}
           </tbody>
         </table>
-        {dayList.length > days && <button className="more-big" onClick={() => { setFreshBefore(cutoff); setDays(days + 7); }}><i className="ph ph-caret-right rot" aria-hidden="true" />Tampilkan {Math.min(7, dayList.length - days)} hari sebelumnya<span className="muted">{days} dari {dayList.length} hari</span></button>}
+        {dayList.length > days && <button className="more-big" disabled={loading} onClick={moreDays}><i className="ph ph-caret-right rot" aria-hidden="true" />Tampilkan {Math.min(7, dayList.length - days)} hari sebelumnya<span className="muted">{days} dari {dayList.length} hari</span></button>}
       </div>
     </>
   );

@@ -1,5 +1,6 @@
 import 'server-only';
 import { connection } from 'next/server';
+import { cache } from 'react';
 import { supabaseServer, supabaseConfigured } from './supabase/server';
 import { sampleData, sampleAccounts } from './sample';
 import { deriveCash, sortCash, slim, taxRow, orderMargin, PAID, DASH_WINDOW_DAYS, type Order, type CashEntry, type Status, type CashSource, type DashData, type SlimOrder, type TaxRow, type Shop, type Account, type SplitLeg, type Closing, type Product, type Supplier, type CustomerRec, type PurchaseRow, DEFAULT_SHOP, accountBalances, norm } from './domain';
@@ -78,15 +79,19 @@ export async function loadCash(limit = 5000): Promise<CashEntry[]> {
   return sortCash(out);
 }
 
-/** Who is signed in, and whether they are an admin (PRD: role checked on the server, not only hidden in the UI). */
-export async function currentAdmin(): Promise<{ email: string; isAdmin: boolean } | null> {
+/** Who is signed in, and whether they are an admin (PRD: role checked on the server, not only hidden in the UI).
+ *  The session token is verified here with getClaims() (its signature is checked against the project's keys,
+ *  without a call to the Auth server); the admin role always comes from the database. cache() makes the
+ *  layout, the page and server actions of one request share a single check. */
+export const currentAdmin = cache(async (): Promise<{ email: string; isAdmin: boolean } | null> => {
   if (isDemo()) return { email: 'admin@lantak.id (demo)', isAdmin: true };
   const sb = await supabaseServer();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return null;
-  const { data } = await sb.from('profiles').select('role').eq('id', user.id).maybeSingle();
-  return { email: user.email ?? '', isAdmin: data?.role === 'admin' };
-}
+  const { data, error } = await sb.auth.getClaims();
+  const claims = data?.claims;
+  if (error || !claims?.sub) return null;
+  const { data: p } = await sb.from('profiles').select('role').eq('id', claims.sub).maybeSingle();
+  return { email: typeof claims.email === 'string' ? claims.email : '', isAdmin: p?.role === 'admin' };
+});
 
 /** Orders waiting for payment, counted in the database (nothing else is fetched). */
 export async function countWaiting(): Promise<number> {
@@ -259,4 +264,212 @@ export async function loadPurchases(limit = 5000): Promise<PurchaseRow[]> {
     if (!data || data.length < 1000) break;
   }
   return out;
+}
+
+// ---------- server-side queries: pages ask for exactly what they show ----------
+export const BIZ_TZ = 'Asia/Jakarta';
+/** The first moment of this month in the business's time zone (WIB, no daylight saving). */
+/** Midnight (WIB) of the day n days before today. */
+export const bizDaysAgo = (n: number) => Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: BIZ_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(Date.now() - n * 864e5) + 'T00:00:00+07:00');
+export const bizMonthStart = () => Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: BIZ_TZ, year: 'numeric', month: '2-digit' }).format(Date.now()) + '-01T00:00:00+07:00');
+const TZ_OK = /^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/;
+const tzOf = (tz: string | undefined) => (tz && TZ_OK.test(tz) ? tz : BIZ_TZ);
+/** "2026-11-28" in a time zone, for an instant. */
+const dayIn = (t: number, tz: string) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
+/** Characters PostgREST's or= filter treats as syntax are dropped from a search term. */
+const term = (q: string) => q.replace(/[,()*%\\:]/g, ' ').trim().slice(0, 60);
+
+export type OrderQuery = { status: Status | 'SEMUA'; q: string; offset: number; limit: number };
+export type OrderPage = { rows: SlimOrder[]; total: number };
+export type StatusCounts = Partial<Record<Status, { n: number; total: number }>>;
+
+export async function queryOrders(f: OrderQuery): Promise<OrderPage> {
+  const limit = Math.min(Math.max(f.limit, 1), 200), offset = Math.max(f.offset, 0), t = term(f.q);
+  if (isDemo()) {
+    const lt = t.toLowerCase();
+    const all = demoData().orders.filter(o => (f.status === 'SEMUA' || o.status === f.status) && (!lt || o.code.toLowerCase().includes(lt) || o.customer.name.toLowerCase().includes(lt) || o.customer.phone.includes(lt)));
+    return { rows: all.slice(offset, offset + limit).map(slim), total: all.length };
+  }
+  const sb = await supabaseServer();
+  let qb = sb.from('orders').select(SLIM_SELECT, { count: 'exact' }).order('created_at', { ascending: false }).range(offset, offset + limit - 1);
+  if (f.status !== 'SEMUA') qb = qb.eq('status', f.status);
+  if (t) qb = qb.or(`code.ilike.*${t}*,customer_name.ilike.*${t}*,customer_phone.ilike.*${t}*`);
+  const { data, error, count } = await qb;
+  if (error) throw new Error(error.message);
+  return { rows: (data ?? []).map(mapSlim), total: count ?? 0 };
+}
+
+export async function orderCounts(): Promise<StatusCounts> {
+  if (isDemo()) {
+    const c: StatusCounts = {};
+    demoData().orders.forEach(o => { const v = c[o.status] ?? { n: 0, total: 0 }; v.n++; v.total += o.total; c[o.status] = v; });
+    return c;
+  }
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from('order_counts').select('*');
+  if (error) throw new Error(error.message);
+  return Object.fromEntries((data ?? []).map(r => [r.status, { n: Number(r.n), total: Number(r.total) }]));
+}
+
+/** Full orders paid since a moment (bulk invoices for today). */
+export async function ordersPaidSince(since: number): Promise<Order[]> {
+  if (isDemo()) return demoData().orders.filter(o => o.paidAt && o.paidAt >= since && PAID.includes(o.status));
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from('orders').select(ORDER_SELECT).gte('paid_at', new Date(since).toISOString()).in('status', PAID).order('paid_at').limit(500);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapOrder);
+}
+
+/** Full orders created in [from, to), paid and not cancelled (Laporan Laba). */
+export async function ordersCreatedBetween(from: number, to: number): Promise<Order[]> {
+  if (isDemo()) return demoData().orders.filter(o => o.createdAt >= from && o.createdAt < to);
+  const sb = await supabaseServer();
+  const out: Order[] = [];
+  for (let off = 0; off < 5000; off += 1000) {
+    const { data, error } = await sb.from('orders').select(ORDER_SELECT).gte('created_at', new Date(from).toISOString()).lt('created_at', new Date(to).toISOString())
+      .order('created_at', { ascending: false }).range(off, off + 999);
+    if (error) throw new Error(error.message);
+    out.push(...(data ?? []).map(mapOrder));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
+// ----- cash -----
+export type CashFilter = { from: number | null; to: number | null; source: CashSource | null; account: string | null; untagged: boolean; tz?: string };
+export type CashDay = { day: string; n: number; in: number; out: number };
+export type LedgerRow = CashEntry & { balance: number; accBalance: number | null };
+
+function demoLedger(): LedgerRow[] {
+  const { cash, accounts } = demoData();
+  let bal = 0; const acc = new Map(accounts.map(a => [a.id, a.opening])), byId = new Map(accounts.map(a => [a.id, a]));
+  const out: LedgerRow[] = [];
+  for (let i = cash.length - 1; i >= 0; i--) {
+    const c = cash[i], d = c.type === 'IN' ? c.amount : -c.amount; bal += d;
+    const a = c.account ? byId.get(c.account) : undefined; let ab: number | null = null;
+    if (a && c.at >= a.openingAt) { ab = acc.get(a.id)! + d; acc.set(a.id, ab); }
+    out.push({ ...c, balance: bal, accBalance: ab });
+  }
+  return out.reverse();
+}
+const demoMatch = (f: CashFilter) => {
+  const open = Math.min(...demoData().accounts.map(a => a.openingAt));
+  return (c: CashEntry) => (f.from === null || c.at >= f.from) && (f.to === null || c.at < f.to) && (!f.source || c.source === f.source)
+    && (!f.account || c.account === f.account) && (!f.untagged || (!c.account && c.at >= open));
+};
+
+export async function cashDays(f: CashFilter): Promise<CashDay[]> {
+  const tz = tzOf(f.tz);
+  if (isDemo()) {
+    const m = new Map<string, CashDay>(), ok = demoMatch(f);
+    for (const c of demoData().cash) if (ok(c)) {
+      const k = dayIn(c.at, tz), v = m.get(k) ?? { day: k, n: 0, in: 0, out: 0 }; v.n++;
+      if (f.account || c.source !== 'Pindah Dana') v[c.type === 'IN' ? 'in' : 'out'] += c.amount;
+      m.set(k, v);
+    }
+    return [...m.values()].sort((a, b) => b.day.localeCompare(a.day));
+  }
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc('cash_days', { p_from: f.from === null ? null : new Date(f.from).toISOString(), p_to: f.to === null ? null : new Date(f.to).toISOString(),
+    p_source: f.source, p_account: f.account ? Number(f.account) : null, p_untagged: f.untagged, p_tz: tz });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r: { day: string; n: number; money_in: number; money_out: number }) => ({ day: r.day, n: Number(r.n), in: Number(r.money_in), out: Number(r.money_out) }));
+}
+
+/** Entries matching the filter from `since` (an instant: the start of the oldest day shown) on, newest first, with balances. */
+export async function cashRows(f: CashFilter, since: number | null, limit = 5000): Promise<LedgerRow[]> {
+  if (isDemo()) { const ok = demoMatch(f); return demoLedger().filter(c => ok(c) && (since === null || c.at >= since)).slice(0, limit); }
+  const sb = await supabaseServer();
+  let qb = sb.from('cash_ledger').select('*').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(limit);
+  const lo = Math.max(f.from ?? -Infinity, since ?? -Infinity);
+  if (lo > -Infinity) qb = qb.gte('created_at', new Date(lo).toISOString());
+  if (f.to !== null) qb = qb.lt('created_at', new Date(f.to).toISOString());
+  if (f.source) qb = qb.eq('source', f.source);
+  if (f.account) qb = qb.eq('account_id', Number(f.account));
+  if (f.untagged) {
+    const { data: a } = await sb.from('bank_accounts').select('opening_at').order('opening_at').limit(1);
+    qb = qb.is('account_id', null);
+    if (a?.[0]) qb = qb.gte('created_at', a[0].opening_at);
+  }
+  const { data, error } = await qb;
+  if (error) throw new Error(error.message);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data ?? []).map((c: any) => ({ ...mapCash(c), balance: Number(c.balance), accBalance: c.acc_balance === null ? null : Number(c.acc_balance) }));
+}
+
+export async function cashSaldo(): Promise<number> {
+  if (isDemo()) return demoData().cash.reduce((s, c) => s + (c.type === 'IN' ? c.amount : -c.amount), 0);
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc('cash_balance');
+  if (error) throw new Error(error.message);
+  return Number(data ?? 0);
+}
+
+/** Entries made since accounts began that still have no account. */
+export async function untaggedCount(): Promise<number> {
+  if (isDemo()) { const open = Math.min(...demoData().accounts.map(a => a.openingAt)); return demoData().cash.filter(c => !c.account && c.at >= open).length; }
+  const sb = await supabaseServer();
+  const { data: a } = await sb.from('bank_accounts').select('opening_at').order('opening_at').limit(1);
+  if (!a?.[0]) return 0;
+  const { count } = await sb.from('cash_transactions').select('id', { count: 'exact', head: true }).is('account_id', null).gte('created_at', a[0].opening_at);
+  return count ?? 0;
+}
+
+export type AccountDay = { accountId: string; start: number; in: number; out: number };
+export async function accountDay(day: string, tzIn?: string): Promise<AccountDay[]> {
+  const tz = tzOf(tzIn);
+  if (isDemo()) {
+    const { cash, accounts } = demoData();
+    return accounts.map(a => {
+      let start = a.opening, i = 0, o = 0;
+      for (const c of cash) { if (c.account !== a.id || c.at < a.openingAt) continue; const d = dayIn(c.at, tz);
+        if (d < day) start += c.type === 'IN' ? c.amount : -c.amount; else if (d === day) { if (c.type === 'IN') i += c.amount; else o += c.amount; } }
+      return { accountId: a.id, start, in: i, out: o };
+    });
+  }
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc('account_day', { p_day: day, p_tz: tz });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r: { account_id: number; start_balance: number; money_in: number; money_out: number }) => ({ accountId: String(r.account_id), start: Number(r.start_balance), in: Number(r.money_in), out: Number(r.money_out) }));
+}
+
+// ----- purchases -----
+export async function purchasesBetween(from: number | null, limit = 5000): Promise<PurchaseRow[]> {
+  if (isDemo()) return (await loadPurchases(limit)).filter(p => from === null || p.at >= from);
+  const sb = await supabaseServer();
+  const out: PurchaseRow[] = [];
+  for (let off = 0; off < limit; off += 1000) {
+    let qb = sb.from('purchases').select('*, orders(id, code, customer_name, status, total)').order('created_at', { ascending: false }).range(off, Math.min(off + 999, limit - 1));
+    if (from !== null) qb = qb.gte('created_at', new Date(from).toISOString());
+    const { data, error } = await qb;
+    if (error) throw new Error(error.message);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    out.push(...(data ?? []).map((p: any) => ({ id: String(p.id), supplier: p.supplier, itemId: p.order_item_id ? String(p.order_item_id) : null, at: new Date(p.created_at).getTime(),
+      amount: Number(p.amount), proof: p.proof, split: mapSplit(p.pay_split), orderId: String(p.orders?.id ?? p.order_id), code: p.orders?.code ?? '', customer: p.orders?.customer_name ?? '',
+      status: p.orders?.status, orderTotal: Number(p.orders?.total ?? 0) })));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
+export async function ordersWithoutPurchase(limit = 200): Promise<SlimOrder[]> {
+  if (isDemo()) return demoData().orders.filter(o => PAID.includes(o.status) && !o.purchases.length).slice(0, limit).map(slim);
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from('orders_without_purchase').select('*').order('created_at', { ascending: false }).limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapSlim);
+}
+
+/** What the Laporan and Pembelian pages load first: the last 40 days, enough for every quick range
+ *  (today, yesterday, 7 days, this month). Older ranges are fetched when asked for. */
+export const RECENT_DAYS = 40;
+export async function recentOrders(): Promise<{ orders: Order[]; since: number }> {
+  await connection();
+  const since = Date.now() - RECENT_DAYS * 864e5;
+  return { orders: await ordersCreatedBetween(since, Date.now() + 864e5), since };
+}
+export async function recentPurchases(): Promise<{ purchases: PurchaseRow[]; since: number }> {
+  await connection();
+  const since = Date.now() - RECENT_DAYS * 864e5;
+  return { purchases: await purchasesBetween(since), since };
 }

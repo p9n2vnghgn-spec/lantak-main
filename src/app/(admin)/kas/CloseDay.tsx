@@ -1,7 +1,9 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
-import { accountLabel, type Account, type CashEntry, type Closing } from '@/lib/domain';
+import { useEffect, useState, useTransition } from 'react';
+import { accountLabel, type Account, type Closing } from '@/lib/domain';
+import type { AccountDay } from '@/lib/data';
+import { fetchAccountDay } from '@/app/queries';
 import { rp as rpPlain, rpMinus as rp, parseNum, isoDate, fromIso, startOfDay } from '@/lib/format';
 import { useToast } from '@/components/ui';
 import Info from '@/components/Info';
@@ -9,17 +11,9 @@ import { closeDay } from '@/app/actions';
 
 type Row = { a: Account; start: number; in: number; out: number; end: number; closing: Closing | undefined };
 
-/** Balance of one account at a moment: opening balance plus its tagged entries from the opening moment up to t. */
-function balanceAt(a: Account, cash: CashEntry[], t: number) {
-  if (t <= a.openingAt) return a.opening;
-  let b = a.opening;
-  for (const c of cash) if (c.account === a.id && c.at >= a.openingAt && c.at < t) b += c.type === 'IN' ? c.amount : -c.amount;
-  return b;
-}
-
 /** End-of-day closing: per account, what Lantak counted and what m-banking shows. A difference means
  *  something moved that was not recorded (or was recorded on the wrong account). Saved once per day. */
-export default function CloseDay({ accounts, cash, closings, now, onClose }: { accounts: Account[]; cash: CashEntry[]; closings: Closing[]; now: number; onClose: () => void }) {
+export default function CloseDay({ accounts, closings, now, onClose }: { accounts: Account[]; closings: Closing[]; now: number; onClose: () => void }) {
   const toast = useToast(), router = useRouter();
   const [pending, start] = useTransition();
   const [day, setDay] = useState(isoDate(now));
@@ -27,11 +21,17 @@ export default function CloseDay({ accounts, cash, closings, now, onClose }: { a
   const [note, setNote] = useState<Record<string, string>>({});
 
   const d0 = startOfDay(fromIso(day)), d1 = startOfDay(d0 + 36 * 36e5);
-  const rows: Row[] = accounts.filter(a => a.active && a.openingAt < d1).map(a => {
-    const st = balanceAt(a, cash, Math.max(d0, a.openingAt));
-    let i = 0, o = 0;
-    for (const c of cash) if (c.account === a.id && c.at >= Math.max(d0, a.openingAt) && c.at < d1) { if (c.type === 'IN') i += c.amount; else o += c.amount; }
-    return { a, start: st, in: i, out: o, end: st + i - o, closing: closings.find(x => x.day === day && x.accountId === a.id) };
+  // The day's numbers per account come from the database (every entry, not only what is loaded on screen).
+  const [sums, setSums] = useState<{ day: string; list: AccountDay[] } | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchAccountDay(day, Intl.DateTimeFormat().resolvedOptions().timeZone).then(list => { if (live) setSums({ day, list }); }).catch(() => toast('Saldo hari itu gagal dimuat.', 'ph-warning'));
+    return () => { live = false; };
+  }, [day, toast]);
+  const ready = sums?.day === day;
+  const rows: Row[] = !ready ? [] : accounts.filter(a => a.active && a.openingAt < d1).map(a => {
+    const x = sums.list.find(s => s.accountId === a.id) ?? { start: a.opening, in: 0, out: 0 };
+    return { a, start: x.start, in: x.in, out: x.out, end: x.start + x.in - x.out, closing: closings.find(c => c.day === day && c.accountId === a.id) };
   });
   const open = rows.filter(r => !r.closing);
   const filled = open.filter(r => bank[r.a.id] != null);
@@ -63,7 +63,7 @@ export default function CloseDay({ accounts, cash, closings, now, onClose }: { a
       <div className="card-h"><h2>Tutup hari</h2>
         <span className="sub"><input type="date" aria-label="Tanggal" value={day} max={isoDate(now)} onChange={e => { setDay(e.target.value); setBank({}); setNote({}); }} /></span>
         <div className="end"><button className="btn btn-ghost btn-sm" onClick={onClose}>Tutup</button></div></div>
-      {!rows.length ? <div className="empty"><i className="ph ph-bank" />Tidak ada rekening aktif pada tanggal ini.</div> : (
+      {!ready ? <div className="empty"><i className="ph ph-hourglass-medium" />Menghitung saldo…</div> : !rows.length ? <div className="empty"><i className="ph ph-bank" />Tidak ada rekening aktif pada tanggal ini.</div> : (
         <div className="table-wrap cd-wrap"><table className="cd">
           <thead><tr><th>Rekening</th><th className="r">Awal hari</th><th className="r">Masuk</th><th className="r">Keluar</th><th className="r">Akhir menurut Lantak</th>
             <th className="r">Saldo di m-banking<Info>Ketik saldo yang terlihat di aplikasi bank pada akhir hari. Selisih berarti ada uang yang bergerak tetapi belum dicatat, atau dicatat di rekening lain.</Info></th><th className="r">Selisih</th></tr></thead>

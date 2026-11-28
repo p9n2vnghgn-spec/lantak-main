@@ -18,9 +18,10 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const { data: { user } } = await supabase.auth.getUser();
+  // getClaims() refreshes an expired session and verifies the token locally (no Auth server round trip per page).
+  const { data } = await supabase.auth.getClaims();
   const isLogin = request.nextUrl.pathname.startsWith('/masuk');
-  if (!user && !isLogin) {
+  if (!data?.claims?.sub && !isLogin) {
     const to = request.nextUrl.clone();
     to.pathname = '/masuk';
     to.searchParams.set('redirect', request.nextUrl.pathname);

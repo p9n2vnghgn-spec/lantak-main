@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { fetchReportOrders } from '@/app/queries';
 import { shopShipping, type Order } from '@/lib/domain';
 import { MONTHS, rp, rpMinus, tone, gramTxt, startOfDay, monthStart, isoDate, fromIso, todayISO, niceStep, axisLabel } from '@/lib/format';
 import { useNow } from '@/components/time';
@@ -64,7 +65,14 @@ function Chart({ days, onPick, grow }: { days: Day[]; onPick: (t: number) => voi
   );
 }
 
-export default function LaporanView({ orders }: { orders: Order[] }) {
+type Range = [number, number];
+function rangeOf(now: number, preset: Preset, from: string, to: string): Range {
+  const s0 = startOfDay(now);
+  return ({ kemarin: [s0 - 864e5, s0], '7': [s0 - 6 * 864e5, s0 + 864e5], bulan: [monthStart(), s0 + 864e5],
+    custom: [from ? fromIso(from) : s0, (to ? fromIso(to) : s0) + 864e5], hari: [s0, s0 + 864e5] } as Record<Preset, Range>)[preset];
+}
+
+export default function LaporanView({ orders: first, since: firstSince }: { orders: Order[]; since: number }) {
   const now = useNow();
   const toast = useToast();
   const [preset, setPreset] = useState<Preset>('hari');
@@ -74,11 +82,22 @@ export default function LaporanView({ orders }: { orders: Order[] }) {
   // admin sees that the report changed. 0 = first render, which keeps the normal page entrance.
   const [swap, setSwap] = useState(0);
   const bump = () => setSwap(n => n + 1);
+  // Orders loaded so far: the last 40 days at first; an older range is fetched from the database when picked.
+  const [loaded, setLoaded] = useState({ orders: first, since: firstSince });
+  const need = now === null ? null : rangeOf(now, preset, from, to)[0];
+  const loading = need !== null && need < loaded.since; // still fetching the older part
+  useEffect(() => {
+    if (need === null || need >= loaded.since) return;
+    let live = true;
+    fetchReportOrders(need, loaded.since).then(older => { if (live) setLoaded(l => ({ orders: [...l.orders, ...older], since: need })); })
+      .catch(() => toast('Data rentang itu gagal dimuat. Coba lagi.', 'ph-warning'));
+    return () => { live = false; };
+  }, [need, loaded.since, toast]);
+  const orders = loaded.orders;
   if (now === null) return <div className="head"><div><h1>Laporan Laba</h1><p>Menyiapkan…</p></div></div>;
 
   const s0 = startOfDay(now);
-  const [a, b] = ({ kemarin: [s0 - 864e5, s0], '7': [s0 - 6 * 864e5, s0 + 864e5], bulan: [monthStart(), s0 + 864e5],
-    custom: [from ? fromIso(from) : s0, (to ? fromIso(to) : s0) + 864e5], hari: [s0, s0 + 864e5] } as Record<Preset, number[]>)[preset];
+  const [a, b] = rangeOf(now, preset, from, to);
   const rows = orders.filter(o => !['MENUNGGU_PEMBAYARAN', 'DIBATALKAN'].includes(o.status) && o.items.length && o.createdAt >= a && o.createdAt < b)
     .sort((x, y) => x.createdAt - y.createdAt).map(marginRow);
   const fixCount = rows.filter(r => !r.has || r.partial).length;
@@ -127,7 +146,7 @@ export default function LaporanView({ orders }: { orders: Order[] }) {
           <span>Dari</span><input type="date" aria-label="Dari tanggal" max={today} value={preset === 'custom' ? from : isoDate(a)} onChange={e => setRange(e.target.value, preset === 'custom' ? to : isoDate(b - 1))} />
           <span>Sampai</span><input type="date" aria-label="Sampai tanggal" max={today} value={preset === 'custom' ? to : isoDate(b - 1)} onChange={e => setRange(preset === 'custom' ? from : isoDate(a), e.target.value)} />
         </div>
-        <div className="ksum">{fixCount > 0 && <button className={`chip fix-chip ${onlyFix ? 'on' : ''}`} aria-pressed={onlyFix} onClick={() => { setOnlyFix(!onlyFix); bump(); }}><i className="ph ph-warning" />Perlu dilengkapi <span className="c">{fixCount}</span></button>}<span>{rangeTxt}</span></div>
+        <div className="ksum">{fixCount > 0 && <button className={`chip fix-chip ${onlyFix ? 'on' : ''}`} aria-pressed={onlyFix} onClick={() => { setOnlyFix(!onlyFix); bump(); }}><i className="ph ph-warning" />Perlu dilengkapi <span className="c">{fixCount}</span></button>}<span>{loading ? 'Memuat rentang ini…' : rangeTxt}</span></div>
       </div>
 
       <div className="strip lap-strip">

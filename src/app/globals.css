@@ -2289,6 +2289,9 @@ a.strip-btn{text-decoration:none}
 @media (max-width:520px){.shot{grid-template-columns:auto 1fr}.shot:not(:has(.shot-thumb)){grid-template-columns:1fr}.shot > .btn{grid-column:1 / -1;justify-content:center}}
 @media (prefers-reduced-motion:reduce){.shot.busy .shot-t b{animation:none}}
 
+/* Data on its way from the database: dim what is there instead of blanking it. */
+.table-wrap.loading,tbody.loading{opacity:.55;transition:opacity .2s ease;pointer-events:none}
+
 /* ---------- Dark-mode details the palette cannot express ---------- */
 /* The app icon is always dark, like the real home-screen icon. */
 .gv-app-ic{display:grid;place-items:center;width:52px;height:52px;border-radius:13px;background:#161616;box-shadow:0 6px 14px -6px rgba(0,0,0,.4);animation:gv-pop 2.4s var(--spring) infinite}
