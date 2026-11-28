@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Fragment, useRef, useState } from 'react';
+import CountUp, { rpCount, rpSignedCount } from '@/components/CountUp';
 import { BEBAS, rekapPajak, type RekapMonth, type TaxRow } from '@/lib/domain';
 import { BULAN, MONTHS, rp, niceStep, axisLabel } from '@/lib/format';
 import { useNow } from '@/components/time';
@@ -12,7 +13,7 @@ type Filter = 'ALL' | 'noIn' | 'noOut' | 'tarif';
 const FILTERS: Record<Filter, string> = { ALL: 'Semua pesanan', noIn: 'Tanpa bukti TF masuk', noOut: 'Tanpa bukti TF keluar', tarif: 'Ujroh memakai tarif' };
 const neg = (v: number) => v < 0 ? '−' + rp(-v) : rp(v);
 
-function TaxChart({ rk, last, year }: { rk: RekapMonth[]; last: number; year: number }) {
+function TaxChart({ rk, last, year, draw }: { rk: RekapMonth[]; last: number; year: number; draw: boolean }) {
   const [ref, cw] = useWidth<HTMLDivElement>();
   const [tip, setTip] = useState<TipState>(null);
   const [hb, setHb] = useState<number | null>(null);
@@ -30,7 +31,7 @@ function TaxChart({ rk, last, year }: { rk: RekapMonth[]; last: number; year: nu
   const hide = () => { setHb(null); setTip(null); };
   const kshow = (svg: SVGSVGElement) => { const r = svg.getBoundingClientRect(), b = focusB.current; show(b, r.left + x(b), r.top + y(rk[b].K)); };
   return (
-    <div className="pj-chart" ref={ref}>
+    <div className={`pj-chart ${draw ? 'draw' : ''}`} ref={ref}>
       {cw > 0 && <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Ujroh kumulatif ${year} terhadap batas Rp500 juta`}>
         <defs><clipPath id="above"><rect x={0} y={0} width={W} height={y(BEBAS)} /></clipPath><clipPath id="below"><rect x={0} y={y(BEBAS)} width={W} height={H} /></clipPath></defs>
         <g className="grid">{ticks.map(v => <line key={v} x1={pl} x2={W - pr} y1={y(v)} y2={y(v)} />)}</g>
@@ -42,7 +43,7 @@ function TaxChart({ rk, last, year }: { rk: RekapMonth[]; last: number; year: nu
         <path d={area} style={{ fill: "var(--c-FBE9E7)" }} clipPath="url(#above)" />
         <line className="thr" x1={pl} x2={W - pr} y1={y(BEBAS)} y2={y(BEBAS)} />
         <text className="thr-l" x={pl + 6} y={y(BEBAS) - 6}>Batas bebas pajak Rp500 jt</text>
-        <path d={line} fill="none" style={{ stroke: "var(--c-161616)" }} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <path className="kline" pathLength={1} d={line} fill="none" style={{ stroke: "var(--c-161616)" }} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         {hb !== null && <>
           <line className="xh" x1={x(hb)} x2={x(hb)} y1={pt} y2={pt + ih} opacity={.5} />
           <circle className="dot" r={4.5} cx={x(hb)} cy={y(rk[hb].K)} fill="var(--surface)" style={{ stroke: "var(--c-161616)" }} strokeWidth={2} />
@@ -68,6 +69,9 @@ export default function PajakView({ rows: all }: { rows: TaxRow[] }) {
   const [q, setQ] = useState('');
   const [limit, setLimit] = useState(100);
   const [busy, setBusy] = useState(false);
+  // Bumped when the year, sheet, month or filter changes: figures roll, the curve redraws, rows re-enter.
+  const [swap, setSwap] = useState(0);
+  const bump = () => setSwap(n => n + 1);
   const tabsRef = useRef<HTMLDivElement>(null);
   if (now === null) return <div className="head"><div><h1>Pembukuan Pajak</h1><p>Menyiapkan…</p></div></div>;
 
@@ -91,10 +95,10 @@ export default function PajakView({ rows: all }: { rows: TaxRow[] }) {
   const copy = (v: number, m: string) => (navigator.clipboard ? navigator.clipboard.writeText(String(v)) : Promise.reject()).then(
     () => toast(`Pajak ${m} (${rp(v)}) disalin`, 'ph-copy'), () => toast(`Pajak ${m}: ${v}`, 'ph-copy'));
   const openHarian = (o: { month?: 'ALL' | number; filter?: Filter }) => {
-    setTab('harian'); setLimit(100); setQ(''); setMonth(o.month ?? 'ALL'); setFilter(o.filter ?? 'ALL');
+    setTab('harian'); setLimit(100); setQ(''); setMonth(o.month ?? 'ALL'); setFilter(o.filter ?? 'ALL'); bump();
     setTimeout(() => tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
   };
-  const pickYear = (v: number) => { setYear(v); setMonth('ALL'); setFilter('ALL'); setQ(''); setLimit(100); };
+  const pickYear = (v: number) => { if (v === y) return; setYear(v); setMonth('ALL'); setFilter('ALL'); setQ(''); setLimit(100); bump(); };
 
   async function exportXlsx() {
     // First export on this device: say once what this file is (and is not), instead of a permanent notice.
@@ -149,16 +153,16 @@ export default function PajakView({ rows: all }: { rows: TaxRow[] }) {
       </div>
 
       <div className="strip pj-strip lap-strip">
-        <div><span className="k"><i className="ph ph-vault" style={{ color: 'var(--ink-2)' }} />Nilai titipan {y}</span><span className="v num">{rp(nilai)}</span><span className="sm">{rows.length} pesanan dibayar</span></div>
-        <div><span className="k"><i className="ph ph-coins" style={{ color: 'var(--accent)' }} />Total ujroh (omzet)<Info>Ujroh di sini = keuntungan riil: total pesanan dikurangi harga beli supplier. Berbeda dari ujroh tarif di invoice pelanggan.</Info></span><span className="v num">{rp(ujroh)}</span><span className="sm">{nTarif ? `${nTarif} pesanan memakai ujroh tarif` : 'semua dari keuntungan riil'}</span></div>
+        <div><span className="k"><i className="ph ph-vault" style={{ color: 'var(--ink-2)' }} />Nilai titipan {y}</span><CountUp className="v num" value={nilai} format={rpCount} intro={false} /><span className="sm">{rows.length} pesanan dibayar</span></div>
+        <div><span className="k"><i className="ph ph-coins" style={{ color: 'var(--accent)' }} />Total ujroh (omzet)<Info>Ujroh di sini = keuntungan riil: total pesanan dikurangi harga beli supplier. Berbeda dari ujroh tarif di invoice pelanggan.</Info></span><CountUp className="v num" value={ujroh} format={rpCount} intro={false} /><span className="sm">{nTarif ? `${nTarif} pesanan memakai ujroh tarif` : 'semua dari keuntungan riil'}</span></div>
         <div><span className="k"><i className="ph ph-gauge" style={{ color: 'var(--ink-2)' }} />Sisa jatah Rp500 jt</span>
-          <span className={`v num ${sisa < 0 ? 'loss' : ''}`}>{neg(sisa)}</span>
+          <CountUp className={`v num ${sisa < 0 ? 'loss' : ''}`} value={sisa} format={rpSignedCount} intro={false} />
           <div className={`usage ${sisa < 0 ? 'over' : ''}`} role="img" aria-label={`${Math.round(ujroh / BEBAS * 100)}% jatah terpakai`}><span style={{ width: `${used}%` }} /></div>
           <span className="sm">{sisa < 0 ? `terlampaui sejak ${BULAN[crossM?.b ?? 0]}` : `${Math.round(used)}% terpakai`}</span></div>
-        <div><span className="k"><i className="ph ph-bank" style={{ color: 'var(--ink-2)' }} />Total pajak terutang</span><span className="v num">{rp(pajak)}</span><span className="sm">{pajak ? (run && run.pajak ? `termasuk ${rp(run.pajak)} bulan berjalan (sementara)` : '0,5% dari ujroh di atas Rp500 jt') : 'belum ada pajak terutang'}</span></div>
+        <div><span className="k"><i className="ph ph-bank" style={{ color: 'var(--ink-2)' }} />Total pajak terutang</span><CountUp className="v num" value={pajak} format={rpCount} intro={false} /><span className="sm">{pajak ? (run && run.pajak ? `termasuk ${rp(run.pajak)} bulan berjalan (sementara)` : '0,5% dari ujroh di atas Rp500 jt') : 'belum ada pajak terutang'}</span></div>
       </div>
 
-      <div className="pj-row">
+      <div className="pj-row" key={`r${swap}`}>
         <section className="card next-due">
           {due ? <>
             <h2 className="nd-h">{BULAN[due.b]} {y} siap dilaporkan</h2>
@@ -194,13 +198,13 @@ export default function PajakView({ rows: all }: { rows: TaxRow[] }) {
 
       <section className="card">
         <div className="card-h"><h2>Ujroh kumulatif {y}</h2></div>
-        <TaxChart rk={rk} last={lastMonth} year={y} />
+        <TaxChart key={swap} rk={rk} last={lastMonth} year={y} draw={swap > 0} />
       </section>
 
       <div className="pj-tabs" ref={tabsRef}>
         <div className="seg" role="tablist" aria-label="Lembar">
-          <button className={tab === 'rekap' ? 'on' : ''} role="tab" aria-selected={tab === 'rekap'} onClick={() => setTab('rekap')}>Rekap pajak bulanan</button>
-          <button className={tab === 'harian' ? 'on' : ''} role="tab" aria-selected={tab === 'harian'} onClick={() => setTab('harian')}>Pembukuan harian</button>
+          <button className={tab === 'rekap' ? 'on' : ''} role="tab" aria-selected={tab === 'rekap'} onClick={() => { if (tab !== 'rekap') { setTab('rekap'); bump(); } }}>Rekap pajak bulanan</button>
+          <button className={tab === 'harian' ? 'on' : ''} role="tab" aria-selected={tab === 'harian'} onClick={() => { if (tab !== 'harian') { setTab('harian'); bump(); } }}>Pembukuan harian</button>
         </div>
         <span className="muted small">{tab === 'rekap' ? 'Sesuai lembar "REKAP PAJAK OTOMATIS". Klik bulan untuk melihat pesanannya.' : 'Sesuai lembar "PEMBUKUAN HARIAN". Satu baris per pesanan, menurut tanggal bayar.'}</span>
       </div>
@@ -208,8 +212,8 @@ export default function PajakView({ rows: all }: { rows: TaxRow[] }) {
       {tab === 'rekap' ? (
         <div className="table-wrap rk-wrap"><table className="rk">
           <thead><tr><th>Bulan</th><th className="r">Total ujroh</th><th className="r">Total kumulatif</th><th className="r">Sisa jatah 500 jt</th><th className="r">Pajak 0,5%</th><th>Status bayar</th><th /></tr></thead>
-          <tbody>{rk.map(m => { const fut = m.b > lastMonth, isRun = m.b === running; return (
-            <tr key={m.b} className={`${fut ? 'future' : m.pajak ? 'taxed' : ''} ${fut ? '' : 'go'}`} tabIndex={fut ? undefined : 0} title={fut ? undefined : `Lihat pesanan ${BULAN[m.b]}`}
+          <tbody key={swap}>{rk.map(m => { const fut = m.b > lastMonth, isRun = m.b === running; return (
+            <tr key={m.b} className={`${fut ? 'future' : m.pajak ? 'taxed' : ''} ${fut ? '' : 'go'} ${swap ? 'swap' : ''}`} style={swap ? { '--i': m.b } as React.CSSProperties : undefined} tabIndex={fut ? undefined : 0} title={fut ? undefined : `Lihat pesanan ${BULAN[m.b]}`}
               onClick={fut ? undefined : () => openHarian({ month: m.b })} onKeyDown={fut ? undefined : e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); openHarian({ month: m.b }); } }}>
               <td>{BULAN[m.b]}{m.crossed && <span className="cross"><i className="ph ph-arrow-line-up" />melewati batas</span>}{isRun && <span className="runtag">berjalan</span>}{fut && <span className="muted small" style={{ marginLeft: 8 }}>belum berjalan</span>}</td>
               <td className="r num">{rp(m.u)}</td><td className="r num">{rp(m.K)}</td><td className="r num">{neg(m.sisa)}</td><td className="r num">{rp(m.pajak)}</td>
@@ -220,21 +224,21 @@ export default function PajakView({ rows: all }: { rows: TaxRow[] }) {
         </table></div>
       ) : <>
         <div className="ktools">
-          <select className="sel" aria-label="Bulan" value={String(month)} onChange={e => { setMonth(e.target.value === 'ALL' ? 'ALL' : +e.target.value); setLimit(100); }}><option value="ALL">Semua bulan</option>{months.map(m => <option key={m} value={m}>{BULAN[m]}</option>)}</select>
-          <select className="sel" aria-label="Saring" value={filter} onChange={e => { setFilter(e.target.value as Filter); setLimit(100); }}>{(Object.keys(FILTERS) as Filter[]).map(k => <option key={k} value={k}>{FILTERS[k]}</option>)}</select>
+          <select className="sel" aria-label="Bulan" value={String(month)} onChange={e => { setMonth(e.target.value === 'ALL' ? 'ALL' : +e.target.value); setLimit(100); bump(); }}><option value="ALL">Semua bulan</option>{months.map(m => <option key={m} value={m}>{BULAN[m]}</option>)}</select>
+          <select className="sel" aria-label="Saring" value={filter} onChange={e => { setFilter(e.target.value as Filter); setLimit(100); bump(); }}>{(Object.keys(FILTERS) as Filter[]).map(k => <option key={k} value={k}>{FILTERS[k]}</option>)}</select>
           <label className="search"><i className="ph ph-magnifying-glass" /><input placeholder="Cari kode, nama, atau No HP" value={q} autoComplete="off" onChange={e => { setQ(e.target.value); setLimit(100); }} /></label>
-          {(filter !== 'ALL' || month !== 'ALL' || term) && <button className="btn btn-ghost btn-sm" onClick={() => { setFilter('ALL'); setMonth('ALL'); setQ(''); setLimit(100); }}><i className="ph ph-x" />Reset</button>}
+          {(filter !== 'ALL' || month !== 'ALL' || term) && <button className="btn btn-ghost btn-sm" onClick={() => { setFilter('ALL'); setMonth('ALL'); setQ(''); setLimit(100); bump(); }}><i className="ph ph-x" />Reset</button>}
         </div>
         <div className="table-wrap"><table className="harian">
           <thead><tr><th>Tanggal</th><th>Kode</th><th>Nama pelanggan</th><th>No HP</th><th className="r">Nilai titipan</th><th className="r">Ujroh</th><th>Bukti TF masuk</th><th>Bukti TF keluar</th></tr></thead>
-          <tbody>
+          <tbody key={swap}>
             {list.length === 0 && <tr><td colSpan={8}><div className="empty"><i className="ph ph-check-circle" />{filter !== 'ALL' ? 'Tidak ada pesanan yang perlu dilengkapi pada periode ini.' : 'Tidak ada pesanan yang cocok.'}</div></td></tr>}
             {list.slice(0, limit).map((r, i, arr) => {
               const m = new Date(r.at).getMonth(), head = i === 0 || m !== new Date(arr[i - 1].at).getMonth(); const s = mSum[m];
               return (
                 <Fragment key={r.id}>
-                  {head && <tr className="mh"><td colSpan={4}>{BULAN[m]} {y} <span className="muted">· {s.n} pesanan</span></td><td className="r num">{rp(s.nilai)}</td><td className="r num">{rp(s.u)}</td><td colSpan={2} /></tr>}
-                  <tr>
+                  {head && <tr className={`mh ${swap && i < 14 ? 'swap' : ''}`} style={swap && i < 14 ? { '--i': i } as React.CSSProperties : undefined}><td colSpan={4}>{BULAN[m]} {y} <span className="muted">· {s.n} pesanan</span></td><td className="r num">{rp(s.nilai)}</td><td className="r num">{rp(s.u)}</td><td colSpan={2} /></tr>}
+                  <tr className={swap && i < 14 ? 'swap' : undefined} style={swap && i < 14 ? { '--i': i } as React.CSSProperties : undefined}>
                     <td className="when small num">{new Date(r.at).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' })}</td>
                     <td><Link className="code-link" href={`/pesanan/${r.id}`}>{r.code}</Link></td>
                     <td>{r.name}</td><td className="mono small">{r.phone}</td>

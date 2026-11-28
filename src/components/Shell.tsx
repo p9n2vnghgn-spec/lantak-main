@@ -38,9 +38,36 @@ function useScrollMarks() {
   }, []);
 }
 
+/** Segmented controls (ranges, years, Grafik/Tabel, Titip Beli/Jual...): the thumb slides from the old choice
+ *  to the new one. One capturing listener for the whole app; the thumb itself is a CSS ::before. */
+function useSegSlide() {
+  useEffect(() => {
+    const on = (e: MouseEvent) => {
+      const btn = (e.target as HTMLElement).closest?.('.seg button');
+      const seg = btn?.closest('.seg');
+      const old = seg?.querySelector<HTMLElement>('button.on');
+      if (!seg || !old || old === btn || reducedMotion()) return;
+      const was = old.getBoundingClientRect();
+      // React commits the new "on" class before the next frame.
+      requestAnimationFrame(() => {
+        const now = seg.querySelector<HTMLElement>('button.on');
+        if (!now || now === old) return;
+        const r = now.getBoundingClientRect();
+        now.style.setProperty('--sl', `${was.left - r.left}px`);
+        now.style.setProperty('--sr', `${r.right - was.right}px`);
+        now.classList.remove('slide'); void now.offsetWidth; now.classList.add('slide');
+        old.classList.remove('slide');
+      });
+    };
+    addEventListener('click', on, true);
+    return () => removeEventListener('click', on, true);
+  }, []);
+}
+
 export default function Shell({ children, email, waiting, demo }: { children: ReactNode; email: string; waiting: number; demo: boolean }) {
   const path = usePathname();
   useScrollMarks();
+  useSegSlide();
   const router = useRouter();
   const section = path === '/' ? 'dashboard' : path.split('/')[1];
   const [guide, setGuide] = useState(false);

@@ -1,7 +1,7 @@
 'use client';
 import Info from '@/components/Info';
 import Link from 'next/link';
-import CountUp, { rpCount } from '@/components/CountUp';
+import CountUp, { rpCount, idCount } from '@/components/CountUp';
 import { useRouter } from 'next/navigation';
 import { Fragment, useMemo, useState, useTransition } from 'react';
 import type { CashEntry, CashSource } from '@/lib/domain';
@@ -39,6 +39,8 @@ export default function KasView({ cash, admin }: { cash: CashEntry[]; admin: str
   const [form, setForm] = useState(false);
   const [draft, setDraft] = useState({ type: 'OUT' as 'IN' | 'OUT', amount: 0, desc: '', date: '' });
   const [err, setErr] = useState<{ amount?: boolean; desc?: boolean; date?: boolean }>({});
+  // Bumped when the range or source changes: the summary rolls and the first rows re-enter.
+  const [swap, setSwap] = useState(0);
 
   // KAS-1: running balance over every entry, never over the filtered view
   const all = useMemo<Row[]>(() => { let bal = 0; const out = cash.map(c => ({ ...c, balance: 0 })); for (let i = out.length - 1; i >= 0; i--) { bal += out[i].type === 'IN' ? out[i].amount : -out[i].amount; out[i].balance = bal; } return out; }, [cash]);
@@ -61,8 +63,8 @@ export default function KasView({ cash, admin }: { cash: CashEntry[]; admin: str
   const shown = rows.filter(c => c.at >= cutoff);
   const firstFresh = shown.findIndex(c => c.at < freshBefore);
 
-  const pickPreset = (p: Preset) => { setPreset(p); setFrom(''); setTo(''); setDays(7); setFreshBefore(-Infinity); };
-  const setRange = (f: string, t: string) => { if (f && t && f > t) [f, t] = [t, f]; setFrom(f); setTo(t); setPreset(f || t ? 'custom' : 'semua'); setDays(7); setFreshBefore(-Infinity); };
+  const pickPreset = (p: Preset) => { if (p === preset) return; setPreset(p); setFrom(''); setTo(''); setDays(7); setFreshBefore(-Infinity); setSwap(n => n + 1); };
+  const setRange = (f: string, t: string) => { if (f && t && f > t) [f, t] = [t, f]; setFrom(f); setTo(t); setPreset(f || t ? 'custom' : 'semua'); setDays(7); setFreshBefore(-Infinity); setSwap(n => n + 1); };
   const openForm = (desc = '') => { setForm(desc ? true : !form); setDraft({ type: 'OUT', amount: 0, desc, date: todayISO() }); setErr({}); };
   const save = () => {
     const e = { amount: !(draft.amount > 0), desc: !draft.desc.trim(), date: !draft.date };
@@ -127,25 +129,25 @@ export default function KasView({ cash, admin }: { cash: CashEntry[]; admin: str
           <input type="date" aria-label="Dari tanggal" value={from} max={isoDate(now)} onChange={e => setRange(e.target.value, to)} /><span>sampai</span>
           <input type="date" aria-label="Sampai tanggal" value={to} max={isoDate(now)} onChange={e => setRange(from, e.target.value)} />
         </div>
-        <select className="sel" aria-label="Sumber dana" value={source} onChange={e => { setSource(e.target.value as CashSource); setDays(7); setFreshBefore(-Infinity); }}>
+        <select className="sel" aria-label="Sumber dana" value={source} onChange={e => { setSource(e.target.value as CashSource); setDays(7); setFreshBefore(-Infinity); setSwap(n => n + 1); }}>
           <option value="SEMUA">Semua sumber</option>
           {(Object.keys(SRC) as CashSource[]).map(s => <option key={s}>{s}</option>)}
         </select>
-        <div className="ksum"><span><b>{rows.length.toLocaleString('id-ID')}</b> entri</span><span>Masuk <b className="in-t">+{rp(fIn)}</b></span><span>Keluar <b className="out-t">−{rp(fOut)}</b></span></div>
+        <div className="ksum"><span><b><CountUp value={rows.length} format={idCount} intro={false} /></b> entri</span><span>Masuk <b className="in-t">+<CountUp value={fIn} format={rpCount} intro={false} /></b></span><span>Keluar <b className="out-t">−<CountUp value={fOut} format={rpCount} intro={false} /></b></span></div>
       </div>
 
       <div className="table-wrap">
         <table className="ledger">
           <thead><tr><th>Tanggal dan waktu</th><th>Sumber dana</th><th>Deskripsi</th><th className="r">Masuk</th><th className="r">Keluar</th><th className="r">Saldo berjalan<Info>Dihitung dari semua entri, tidak ikut filter. Entri tidak bisa diubah atau dihapus: koreksi dan refund dicatat sebagai entri baru.</Info></th></tr></thead>
-          <tbody>
+          <tbody key={swap}>
             {shown.length === 0 && <tr><td colSpan={6}><div className="empty"><i className="ph ph-tray" />Tidak ada entri pada rentang dan sumber ini.</div></td></tr>}
             {shown.map((c, i) => {
-              const fresh = c.at < freshBefore, fi = fresh ? { '--i': Math.min(i - firstFresh, 14) } as React.CSSProperties : undefined;
+              const fresh = c.at < freshBefore, sw = !fresh && swap > 0 && i < 14, fi = fresh ? { '--i': Math.min(i - firstFresh, 14) } as React.CSSProperties : sw ? { '--i': i } as React.CSSProperties : undefined;
               const day = startOfDay(c.at), head = i === 0 || day !== startOfDay(shown[i - 1].at); const s = byDay.get(day)!, st = SRC[c.source];
               return (
                 <Fragment key={c.id}>
-                  {head && <tr className={`day-h ${fresh ? 'fresh' : ''}`} style={fi}><td colSpan={6}><CalHead t={day} now={now} /><span className="dsum">{s.in ? <span className="in-t">+{rp(s.in)}</span> : ''}{s.in && s.out ? ' · ' : ''}{s.out ? <span className="out-t">−{rp(s.out)}</span> : ''}</span></td></tr>}
-                  <tr className={fresh ? 'fresh' : ''} style={fi}>
+                  {head && <tr className={`day-h ${fresh ? 'fresh' : sw ? 'swap' : ''}`} style={fi}><td colSpan={6}><CalHead t={day} now={now} /><span className="dsum">{s.in ? <span className="in-t">+{rp(s.in)}</span> : ''}{s.in && s.out ? ' · ' : ''}{s.out ? <span className="out-t">−{rp(s.out)}</span> : ''}</span></td></tr>}
+                  <tr className={fresh ? 'fresh' : sw ? 'swap' : ''} style={fi}>
                     <td className="c-time when small num">{hm(c.at)}</td>
                     <td className="c-src"><span className="src-tag" style={{ background: st.bg, color: st.fg }}><i className={`ph ${st.icon}`} />{c.source}</span></td>
                     <td className="c-desc"><div className="ds"><Desc c={c} /></div>{c.source === 'Manual' && <div className="by">{c.by}</div>}</td>

@@ -6,6 +6,7 @@ import { MONTHS, rp, rpMinus, tone, gramTxt, startOfDay, monthStart, isoDate, fr
 import { useNow } from '@/components/time';
 import { useToast } from '@/components/ui';
 import Info from '@/components/Info';
+import CountUp, { intCount, rpCount, rpSignedCount } from '@/components/CountUp';
 import { CalHead, Tip, downloadCsv, useWidth, type TipState } from '@/components/cal';
 
 type Preset = 'hari' | 'kemarin' | '7' | 'bulan' | 'custom';
@@ -22,7 +23,7 @@ function marginRow(o: Order) {
 const dayTitle = (t: number) => new Date(t).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const pct = (m: number, j: number) => j ? (m / j * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%' : '–';
 
-function Chart({ days, onPick }: { days: Day[]; onPick: (t: number) => void }) {
+function Chart({ days, onPick, grow }: { days: Day[]; onPick: (t: number) => void; grow: boolean }) {
   const [ref, cw] = useWidth<HTMLDivElement>();
   const [tip, setTip] = useState<TipState>(null);
   const W = Math.max(300, cw - 16), H = 190, pl = 52, pr = 8, pt = 12, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
@@ -33,7 +34,7 @@ function Chart({ days, onPick }: { days: Day[]; onPick: (t: number) => void }) {
   const ticks: number[] = []; for (let v = bot; v <= top + 1; v += step) ticks.push(v);
   const show = (d: Day, x: number, yy: number) => setTip({ title: dayTitle(d.t), rows: [{ c: 'var(--c-161616)', v: rp(d.margin), l: 'Laba' }, { c: 'transparent', v: rp(d.jual), l: 'Jual' }, { c: 'transparent', v: rp(d.modal), l: 'Modal' }], foot: { v: String(d.list.length), l: 'Pesanan' }, x, y: yy });
   return (
-    <div className="mchart" ref={ref}>
+    <div className={`mchart ${grow ? 'grow' : ''}`} ref={ref}>
       {cw > 0 && <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Laba bersih per hari">
         <g className="grid">{ticks.map(v => <line key={v} x1={pl} x2={W - pr} y1={y(v)} y2={y(v)} />)}</g>
         <g className="axis">
@@ -51,7 +52,7 @@ function Chart({ days, onPick }: { days: Day[]; onPick: (t: number) => void }) {
               onFocus={e => { const b = e.currentTarget.getBoundingClientRect(); show(d, b.left + b.width / 2, b.top + 30); }}
               onClick={() => onPick(d.t)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(d.t); } }}>
               <rect className="band" x={pl + gw * i + 1} y={pt} width={gw - 2} height={ih} rx={5} />
-              {path && <path className={`bar ${d.margin < 0 ? 'neg' : ''}`} d={path} />}
+              {path && <path className={`bar ${d.margin < 0 ? 'neg' : ''}`} d={path} style={{ '--i': Math.min(i, 31) } as React.CSSProperties} />}
               <rect x={pl + gw * i} y={0} width={gw} height={H} fill="transparent" />
             </g>
           );
@@ -69,6 +70,10 @@ export default function LaporanView({ orders }: { orders: Order[] }) {
   const [preset, setPreset] = useState<Preset>('hari');
   const [from, setFrom] = useState(''), [to, setTo] = useState('');
   const [onlyFix, setOnlyFix] = useState(false); // show only orders whose purchase data is missing or incomplete
+  // Bumped on every range or filter change: figures roll, chart bars regrow and day cards re-enter, so the
+  // admin sees that the report changed. 0 = first render, which keeps the normal page entrance.
+  const [swap, setSwap] = useState(0);
+  const bump = () => setSwap(n => n + 1);
   if (now === null) return <div className="head"><div><h1>Laporan Laba</h1><p>Menyiapkan…</p></div></div>;
 
   const s0 = startOfDay(now);
@@ -88,7 +93,7 @@ export default function LaporanView({ orders }: { orders: Order[] }) {
   const rangeTxt = days.length <= 1 ? dayTitle(a) : `${new Date(a).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} – ${new Date(b - 1).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}`;
   const today = isoDate(now);
 
-  const setRange = (f: string, t: string) => { if (f && t && f > t) [f, t] = [t, f]; setFrom(f); setTo(t); setPreset('custom'); };
+  const setRange = (f: string, t: string) => { if (f && t && f > t) [f, t] = [t, f]; setFrom(f); setTo(t); setPreset('custom'); bump(); };
   const pick = (t: number) => document.getElementById(`day-${t}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const exportCsv = () => {
     // LAP-6: per day, order row then item rows, daily subtotal, grand total
@@ -116,27 +121,27 @@ export default function LaporanView({ orders }: { orders: Order[] }) {
 
       <div className="ktools">
         <div className="seg" role="group" aria-label="Rentang tanggal">
-          {([['hari', 'Hari ini'], ['kemarin', 'Kemarin'], ['7', '7 hari'], ['bulan', 'Bulan ini']] as [Preset, string][]).map(([k, l]) => <button key={k} className={preset === k ? 'on' : ''} onClick={() => setPreset(k)}>{l}</button>)}
+          {([['hari', 'Hari ini'], ['kemarin', 'Kemarin'], ['7', '7 hari'], ['bulan', 'Bulan ini']] as [Preset, string][]).map(([k, l]) => <button key={k} className={preset === k ? 'on' : ''} onClick={() => { if (k !== preset) { setPreset(k); bump(); } }}>{l}</button>)}
         </div>
         <div className={`dates ${preset === 'custom' ? 'on' : ''}`}>
           <span>Dari</span><input type="date" aria-label="Dari tanggal" max={today} value={preset === 'custom' ? from : isoDate(a)} onChange={e => setRange(e.target.value, preset === 'custom' ? to : isoDate(b - 1))} />
           <span>Sampai</span><input type="date" aria-label="Sampai tanggal" max={today} value={preset === 'custom' ? to : isoDate(b - 1)} onChange={e => setRange(preset === 'custom' ? from : isoDate(a), e.target.value)} />
         </div>
-        <div className="ksum">{fixCount > 0 && <button className={`chip fix-chip ${onlyFix ? 'on' : ''}`} aria-pressed={onlyFix} onClick={() => setOnlyFix(!onlyFix)}><i className="ph ph-warning" />Perlu dilengkapi <span className="c">{fixCount}</span></button>}<span>{rangeTxt}</span></div>
+        <div className="ksum">{fixCount > 0 && <button className={`chip fix-chip ${onlyFix ? 'on' : ''}`} aria-pressed={onlyFix} onClick={() => { setOnlyFix(!onlyFix); bump(); }}><i className="ph ph-warning" />Perlu dilengkapi <span className="c">{fixCount}</span></button>}<span>{rangeTxt}</span></div>
       </div>
 
       <div className="strip lap-strip">
-        <div><span className="k"><i className="ph ph-receipt" style={{ color: 'var(--ink-2)' }} />Jumlah pesanan</span><span className="v num">{rows.length}</span></div>
-        <div><span className="k"><i className="ph ph-arrow-down-left" style={{ color: 'var(--c-161616)' }} />Omzet</span><span className="v num">{rp(T.jual)}</span></div>
-        <div><span className="k"><i className="ph ph-arrow-up-right" style={{ color: 'var(--ink-3)' }} />Modal riil</span><span className="v num">{rp(T.modal)}</span></div>
-        <div><span className="k"><i className="ph ph-coins" style={{ color: 'var(--accent)' }} />Laba bersih</span><span className={`v num ${tone(T.margin)}`}><span className="hl">{rpMinus(T.margin)}</span><small>{pct(T.margin, T.jual)}</small></span></div>
+        <div><span className="k"><i className="ph ph-receipt" style={{ color: 'var(--ink-2)' }} />Jumlah pesanan</span><CountUp className="v num" value={rows.length} format={intCount} intro={false} /></div>
+        <div><span className="k"><i className="ph ph-arrow-down-left" style={{ color: 'var(--c-161616)' }} />Omzet</span><CountUp className="v num" value={T.jual} format={rpCount} intro={false} /></div>
+        <div><span className="k"><i className="ph ph-arrow-up-right" style={{ color: 'var(--ink-3)' }} />Modal riil</span><CountUp className="v num" value={T.modal} format={rpCount} intro={false} /></div>
+        <div><span className="k"><i className="ph ph-coins" style={{ color: 'var(--accent)' }} />Laba bersih</span><span className={`v num ${tone(T.margin)}`}><span className="hl"><CountUp value={T.margin} format={rpSignedCount} intro={false} /></span><small>{pct(T.margin, T.jual)}</small></span></div>
       </div>
 
-      {days.length >= 2 && <section className="card mchart-card"><div className="card-h"><h2>Laba bersih per hari</h2></div><Chart days={days} onPick={pick} /></section>}
+      {days.length >= 2 && <section className="card mchart-card"><div className="card-h"><h2>Laba bersih per hari</h2></div><Chart key={swap} days={days} onPick={pick} grow={swap > 0} /></section>}
 
-      <div>
-        {withOrders.length ? withOrders.map(d => (
-          <section className="card day-card" id={`day-${d.t}`} key={d.t}>
+      <div key={swap}>
+        {withOrders.length ? withOrders.map((d, n) => (
+          <section className="card day-card" id={`day-${d.t}`} key={d.t} style={{ '--s': Math.min(n, 8) } as React.CSSProperties}>
             <div className="day-head"><h2 aria-label={dayTitle(d.t)}><CalHead t={d.t} now={now} /></h2><span className="cnt">{d.list.length} pesanan</span>
               <div className="tot"><span>Jual<b>{rp(d.jual)}</b></span><span>Modal<b>{rp(d.modal)}</b></span><span>Laba<b className={tone(d.margin)}>{rpMinus(d.margin)}</b></span></div></div>
             <div className="rep-wrap"><table className="rep">

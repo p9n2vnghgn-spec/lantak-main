@@ -4,9 +4,10 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motionNow, reducedMotion } from '@/lib/motion';
 import { STATUS, STATUS_KEYS, CHIP_LABEL, PAID, type Order, type Shop, type Status } from '@/lib/domain';
 import { downloadZip } from '@/components/invoice/render';
-import { rp, rpShort, startOfDay, todayISO } from '@/lib/format';
+import { rp, startOfDay, todayISO } from '@/lib/format';
 import { When, useNow } from '@/components/time';
 import { useToast } from '@/components/ui';
+import CountUp, { intCount, shortIn } from '@/components/CountUp';
 
 function Deadline({ o }: { o: Order }) {
   const now = useNow();
@@ -33,6 +34,7 @@ export default function PesananList({ orders, shop, initialStatus, initialQuery 
 
   const counts = useMemo(() => Object.fromEntries(STATUS_KEYS.map(s => [s, orders.filter(o => o.status === s).length])), [orders]);
   const waiting = orders.filter(o => o.status === 'MENUNGGU_PEMBAYARAN');
+  const waitTotal = waiting.reduce((s, o) => s + o.total, 0);
   const todayPaid = today0 === null ? [] : orders.filter(o => o.createdAt >= today0 && PAID.includes(o.status));
   const term = q.trim().toLowerCase();
   const matched = orders.filter(o => (status === 'SEMUA' || o.status === status) &&
@@ -90,8 +92,8 @@ export default function PesananList({ orders, shop, initialStatus, initialQuery 
 
       {waiting.length > 0 && status !== 'MENUNGGU_PEMBAYARAN' && (
         <button className="wait-bar" onClick={() => pick('MENUNGGU_PEMBAYARAN')}>
-          <span><b className="num">{waiting.length}</b> pesanan menunggu pembayaran</span>
-          <span className="amt num" title={rp(waiting.reduce((s, o) => s + o.total, 0))}>{rpShort(waiting.reduce((s, o) => s + o.total, 0))}</span>
+          <span><b className="num"><CountUp value={waiting.length} format={intCount} intro={false} /></b> pesanan menunggu pembayaran</span>
+          <span className="amt num" title={rp(waitTotal)}><CountUp value={waitTotal} format={shortIn(waitTotal)} intro={false} /></span>
           <i className="ph ph-caret-right" aria-hidden="true" />
         </button>
       )}
