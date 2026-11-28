@@ -7,7 +7,7 @@ export type OcrLine = { text: string; h: number; y: number; conf: number };
 export type ReadContact = { name: string; phone: string; address: string; postal: string; note: string };
 
 // Screen furniture that is never a customer's name or address.
-const UI = /^(info\s+(kontak|bisnis|grup)|contact\s+info|business\s+info|audio|video|cari|search|panggil|call|pesan|message|media.*|tautan.*|kategori|category|alamat|address|akun\s+bisnis|business\s+account|online|mengetik.*|typing.*|terakhir\s+dilihat.*|last\s+seen.*|ketik\s+pesan.*|type\s+a\s+message.*|halo!?\s+saya\s+menggunakan\s+whatsapp\.?|hey\s+there!?.*|tentang|about|sibuk|busy|tersedia|available|enkripsi.*|encryption.*|pesan\s+sementara.*|disappearing.*|bisukan.*|mute.*|blokir.*|block.*|laporkan.*|report.*|tambah(kan)?\s+ke\s+favorit|add\s+to\s+favou?rites|grup\s+bersama.*|groups?\s+in\s+common.*|edit|ubah|simpan|save|\d+\s*>?)$/i;
+const UI = /^(info\s+(kontak|bisnis|grup)|contact\s+info|business\s+info|audio|video|cari|search|panggil|call|pesan|message|phone|ponsel|seluler|mobile|telepon|hp|whatsapp|add\s+to\s+(group|contacts?)|tambah(kan)?\s+ke\s+(grup|kontak)|share\s+contact|bagikan\s+kontak|new\s+contact|kontak\s+baru|done|selesai|cancel|batal|close|tutup|back|kembali|more|lainnya|starred.*|berbintang.*|media.*|tautan.*|kategori|category|alamat|address|akun\s+bisnis|business\s+account|online|mengetik.*|typing.*|terakhir\s+dilihat.*|last\s+seen.*|ketik\s+pesan.*|type\s+a\s+message.*|halo!?\s+saya\s+menggunakan\s+whatsapp\.?|hey\s+there!?.*|tentang|about|sibuk|busy|tersedia|available|enkripsi.*|encryption.*|pesan\s+sementara.*|disappearing.*|bisukan.*|mute.*|blokir.*|block.*|laporkan.*|report.*|tambah(kan)?\s+ke\s+favorit|add\s+to\s+favou?rites|grup\s+bersama.*|groups?\s+in\s+common.*|edit|ubah|simpan|save|\d+\s*>?)$/i;
 const TIME = /^\d{1,2}[.:]\d{2}(\s*(am|pm|wib))?$/i;
 const STATUS = /^(\d{1,2}[.:]\d{2}\b.*|.*\b(4g|5g|lte|wifi|\d{1,3}\s?%)\b.*)$/i;
 const DATE = /\b\d{1,2}\s+(jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[a-z]*\.?\s+\d{4}\b/i;
@@ -29,7 +29,9 @@ const letters = (s: string) => (s.match(/\p{L}/gu) ?? []).length;
 export function parseContact(lines: OcrLine[]): ReadContact {
   const ls = lines.map(l => ({ ...l, text: clean(l.text) })).filter(l => l.text);
   // A row of buttons ("Audio Video Cari") is furniture even when read as one line.
-  const isUI = (t: string) => UI.test(t) || t.split(' ').every(w => UI.test(w));
+  // Icons read as letters ("X", "Xx", "<", "®") are furniture too.
+  const icon = (w: string) => w.length <= 2 || /^[x×<>®©@#*+=\-–—_|\\/.,:;!?'"`~^(){}\[\]]+$/i.test(w);
+  const isUI = (t: string) => UI.test(t) || t.split(' ').every(w => UI.test(w) || icon(w));
   // 1. Labelled text (a chat where the customer typed "Nama: …", "Alamat …") wins.
   const wa = parseWa(ls.map(l => l.text).join('\n'), { loose: true });
   const out: ReadContact = { name: wa.name, phone: wa.phone && /^08\d{8,11}$/.test(wa.phone) ? wa.phone : '', address: wa.address, postal: wa.postal, note: wa.note };
@@ -39,10 +41,12 @@ export function parseContact(lines: OcrLine[]): ReadContact {
   // 3. The name: the largest text on screen that reads like a name, preferring the line just above the number.
   if (!out.name) {
     const cands = ls.map((l, i) => ({ l, i })).filter(({ l }) => !isUI(l.text) && !TIME.test(l.text) && !STATUS.test(l.text) && !DATE.test(l.text)
-      && !phoneIn(l.text) && letters(l.text) >= 2 && letters(l.text) / l.text.length > 0.6 && l.text.length <= 40 && l.conf >= 50);
+      && !phoneIn(l.text) && letters(l.text) >= 2 && letters(l.text) / l.text.replace(/\s/g, '').length > 0.7 && l.text.length <= 40 && l.conf >= 60);
     const maxH = Math.max(0, ...cands.map(c => c.l.h));
-    const big = cands.filter(c => c.l.h >= maxH * 0.85);
-    const pick = big.find(c => c.i === phoneIdx - 1) ?? big.sort((a, b) => a.l.y - b.l.y)[0];
+    // Large text, the closest one above the number (a "Phone" caption may sit in between); else the largest.
+    const big = cands.filter(c => c.l.h >= maxH * 0.6);
+    const above = phoneIdx >= 0 ? big.filter(c => c.i < phoneIdx && ls[phoneIdx].y - c.l.y < c.l.h * 6).sort((a, b) => b.i - a.i)[0] : undefined;
+    const pick = above ?? big.sort((a, b) => b.l.h - a.l.h)[0];
     if (pick) out.name = pick.l.text.replace(/^[^\p{L}]+|[^\p{L}.)]+$/gu, '');
   }
   // 4. A business profile labels the address with a small "Alamat" caption: under the value on some phones,
